@@ -1,7 +1,28 @@
 <Solution>
-  <Folder Name="/Documentation/" />
+  <Folder Name="/Documentation/">
+    <File Path="Documentation\API_GUIDELINES.md" />
+    <File Path="Documentation\API_GUIDELINES.odt" />
+    <File Path="Documentation\ARCHITECTURE.md" />
+    <File Path="Documentation\ARCHITECTURE.odt" />
+    <File Path="Documentation\README.md" />
+  </Folder>
+  <Folder Name="/Documentation/API_GUIDELINES/">
+    <File Path="Documentation\API_GUIDELINES\01-PURPOSE-AND-SCOPE.md" />
+    <File Path="Documentation\API_GUIDELINES\01-PURPOSE-AND-SCOPE.odt" />
+    <File Path="Documentation\API_GUIDELINES\03-FUNCTIONAL-MODEL.md" />
+    <File Path="Documentation\API_GUIDELINES\03-FUNCTIONAL-MODEL.odt" />
+    <File Path="Documentation\API_GUIDELINES\04-HTTP-SECURITY-AUDIT.md" />
+    <File Path="Documentation\API_GUIDELINES\04-HTTP-SECURITY-AUDIT.odt" />
+    <File Path="Documentation\API_GUIDELINES\05-DATA-PERSISTENCE.md" />
+    <File Path="Documentation\API_GUIDELINES\05-DATA-PERSISTENCE.odt" />
+    <File Path="Documentation\API_GUIDELINES\06-INTEGRATIONS-I18N.md" />
+    <File Path="Documentation\API_GUIDELINES\06-INTEGRATIONS-I18N.odt" />
+    <File Path="Documentation\API_GUIDELINES\07-QUALITY-OPERATIONS.md" />
+    <File Path="Documentation\API_GUIDELINES\07-QUALITY-OPERATIONS.odt" />
+  </Folder>
   <Folder Name="/Solution Items/">
     <File Path=".gitignore" />
+    <File Path="API_GUIDELINES.md" />
     <File Path="CHANGELOG.md" />
     <File Path="CODE_OF_CONDUCT.md" />
     <File Path="CONTRIBUTING.md" />
@@ -11,7 +32,20 @@
     <File Path="GOVERNANCE.md" />
     <File Path="LICENSE" />
     <File Path="README.md" />
+    <File Path="ROADMAP.md" />
     <File Path="stylecop.json" />
+  </Folder>
+  <Folder Name="/Solution Items/.github/" />
+  <Folder Name="/Solution Items/.github/scripts/">
+    <File Path=".github\scripts\handle-merged-pull-request.sh" />
+  </Folder>
+  <Folder Name="/Solution Items/.github/scripts/tests/">
+    <File Path=".github\scripts\tests\handle-merged-pull-request.test.sh" />
+  </Folder>
+  <Folder Name="/Solution Items/.github/workflows/">
+    <File Path=".github\workflows\ci.yml" />
+    <File Path=".github\workflows\coverage.yml" />
+    <File Path=".github\workflows\delete-merged-branches.yml" />
   </Folder>
   <Folder Name="/Source/">
     <Project Path="Source/KUKULCAN.SharedKernel.Tenants.API/KUKULCAN.SharedKernel.Tenants.API.csproj" />
