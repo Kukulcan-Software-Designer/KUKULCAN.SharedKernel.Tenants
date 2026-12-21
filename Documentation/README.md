@@ -1,6 +1,6 @@
 # Documentation index — KUKULCAN.SharedKernel.Tenants
 
-**Documentation baseline:** 1.0.0
+**Documentation baseline:** 1.0.1
 **Last updated:** 2026-12-21
 **Author:** Juan Manuel Pardo García (jpardokukulcan)
 
@@ -17,9 +17,14 @@ Markdown files are concise, reviewable project references. Their ODT companions 
 | KUKULCAN.SharedKernel.Tenants — Quality, Testing and Operations | [07-QUALITY-OPERATIONS.md](API_GUIDELINES/07-QUALITY-OPERATIONS.md) | [07-QUALITY-OPERATIONS.odt](API_GUIDELINES/07-QUALITY-OPERATIONS.odt) |
 | KUKULCAN.SharedKernel.Tenants — API Guidelines | [API_GUIDELINES.md](API_GUIDELINES.md) | [API_GUIDELINES.odt](API_GUIDELINES.odt) |
 
+## Milestone changelogs
+
+- [M01 — Architecture and Deployment Model changelog](M01/CHANGELOG.md): approved FEATURES and documentation CHANGES tracked against M01 Issues.
+
 ## Document governance
 
 - Initial document version: 1.0.0.
+- Current architecture document version: 1.0.1.
 - Revision author: Juan Manuel Pardo García (jpardokukulcan).
 - Revision date: 2026-12-21.
 - Keep each Markdown and ODT pair aligned; update both version numbers and change-history tables together.
