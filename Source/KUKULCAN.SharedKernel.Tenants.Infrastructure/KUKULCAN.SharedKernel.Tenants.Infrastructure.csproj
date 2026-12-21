@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>KUKULCAN.SharedKernel.Tenants.Infrastructure</RootNamespace>
+    <AssemblyName>KUKULCAN.SharedKernel.Tenants.Infrastructure</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../KUKULCAN.SharedKernel.Tenants.Application/KUKULCAN.SharedKernel.Tenants.Application.csproj" />
+    <PackageReference Include="KUKULCAN.SharedKernel.Database" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
+    <PackageReference Include="MySql.EntityFrameworkCore" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+  </ItemGroup>
+</Project>
