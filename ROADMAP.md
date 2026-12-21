@@ -13,7 +13,10 @@ KUKULCAN.SharedKernel.Tenants is an independent tenant-management Web API and th
 - **On-Premises:** exactly one tenant is configured and protected during installation; resolution and administration are local and do not require Internet or central Tenants availability.
 - **Responsibilities:** Tenants owns the SaaS tenant catalogue, not identity, user management, RBAC, sessions or product business data. Auth, HostAuth and consuming products retain those responsibilities as applicable.
 - **Login tenant selection:** SaaS login uses username, password and a tenant selector; On-Premises login uses username and password, with the tenant supplied by protected local installation configuration.
-- **Identity dimensions:** Product, Deployment and Tenant remain distinct; detailed relationships and cardinalities are defined in Issue #4.
+- **SaaS product subscriptions:** one global company catalogue; each company may contract one or more products, and each product selector shows only its subscribed companies.
+- **SaaS deployments and versions:** one shared deployment per product serves all subscribed tenants; KUKULCAN maintains the latest application and SharedKernel library versions.
+- **On-Premises deployments and versions:** each installation is independent. Under `xx.yy.zzz`, `xx` major-version and `yy` feature updates are paid; only `zzz` security updates are free and automatically downloaded by the installed, daily-checking, JSON-configurable `KUKULCAN.UPGRADES` service. Automatic installation behavior remains unspecified.
+- **Identity dimensions:** Product, Deployment and Tenant remain distinct; detailed identifiers, database cardinalities and enforcement contracts are assigned to the relevant downstream issues.
 
 ## Engineering workflow
 Every implementation issue follows **TEST → RED → Source → GREEN → Coverage**:
@@ -29,7 +32,7 @@ Each issue is implemented on a new `FEATURES/<descriptive-name>` branch created 
 | Milestone | Focus | Exit gate |
 |---|---|---|
 | [M0 — Planning and Engineering Foundations](https://github.com/Kukulcan-Software-Designer/KUKULCAN.SharedKernel.Tenants/milestone/1) | Roadmap, repository workflows and engineering governance | Planning artifacts and baseline automation are established. |
-| [M1 — Architecture and Deployment Model](https://github.com/Kukulcan-Software-Designer/KUKULCAN.SharedKernel.Tenants/milestone/2) | Hybrid architecture; Product, Deployment and Tenant boundaries | SaaS and On-Premises responsibilities, authority, mode selection and availability boundaries are approved. |
+| [M1 — Architecture and Deployment Model](https://github.com/Kukulcan-Software-Designer/KUKULCAN.SharedKernel.Tenants/milestone/2) | Hybrid architecture; Product, Deployment and Tenant boundaries | SaaS and On-Premises responsibilities, product subscriptions, shared/independent deployment models, version entitlement and availability boundaries are approved. |
 | [M2 — Functional and Technical Design](https://github.com/Kukulcan-Software-Designer/KUKULCAN.SharedKernel.Tenants/milestone/3) | Tenant identity, lifecycle, business rules and technical responsibilities | Functional and technical specifications are approved. |
 | [M3 — Relational Data Model](https://github.com/Kukulcan-Software-Designer/KUKULCAN.SharedKernel.Tenants/milestone/4) | Provider-neutral schema and provider parity analysis | Relational model and provider mapping are approved. |
 | [M4 — HTTP, Security and Audit Contracts](https://github.com/Kukulcan-Software-Designer/KUKULCAN.SharedKernel.Tenants/milestone/5) | HTTP, authorization, tenant isolation, audit, errors and i18n | External and internal integration contracts are approved. |

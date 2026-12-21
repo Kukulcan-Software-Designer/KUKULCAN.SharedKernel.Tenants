@@ -1,6 +1,6 @@
 # Documentation index — KUKULCAN.SharedKernel.Tenants
 
-**Documentation baseline:** 1.0.2
+**Documentation baseline:** 1.0.4
 **Last updated:** 2026-12-21
 **Author:** Juan Manuel Pardo García (jpardokukulcan)
 
@@ -22,10 +22,11 @@ Markdown files are concise, reviewable project references. Their ODT companions 
 
 ## Document governance
 - Initial document version: 1.0.0.
-- Current architecture document version: 1.0.2.
-- Current aligned API Guidelines and topic-document versions: 1.0.1.
+- Current architecture document version: 1.0.4.
+- Current Functional Model version: 1.0.4; other API Guidelines and topic-document versions remain 1.0.1.
 - Revision author: Juan Manuel Pardo García (jpardokukulcan).
 - Revision date: 2026-12-21.
+- Issue #4 approved Product–Tenant subscriptions, deployment cardinalities, the complete contract lifecycle, location-change governance, territorial calendars, audit rules and On-Premises update entitlement. Functional Model version 1.0.4 incorporates the subsequently approved cancellation, future-period annulment and territorial recalculation clarifications.
 - Keep each Markdown and ODT pair aligned; update both version numbers and change-history tables together.
 - Approved decisions and issue acceptance criteria take precedence over explanatory summaries.
 - Planned or pending behavior must never be described as implemented.
