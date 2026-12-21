@@ -16,6 +16,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v5
         with:
+          ref: ${{ github.head_ref || github.ref }}
           fetch-depth: 1
 
       - name: Determine branch name
