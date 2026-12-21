@@ -45,8 +45,8 @@ assert_contains() { grep -Fq -- "$1" "${GH_LOG}" || fail "Expected command not f
 assert_not_contains() { grep -Fq -- "$1" "${GH_LOG}" && fail "Unexpected command found: $1" || true; }
 
 REPOSITORY="Kukulcan-Software-Designer/KUKULCAN.SharedKernel.Tenants"
-CONNECTED_ISSUE_17='{"event":"connected","id":1,"created_at":"2026-12-21T10:00:00Z","subject":{"type":"issue","number":17,"repository":{"full_name":"Kukulcan-Software-Designer/KUKULCAN.SharedKernel.Tenants"}}}'
-DISCONNECTED_ISSUE_17='{"event":"disconnected","id":2,"created_at":"2026-12-21T10:01:00Z","subject":{"type":"issue","number":17,"repository":{"full_name":"Kukulcan-Software-Designer/KUKULCAN.SharedKernel.Tenants"}}}'
+CONNECTED_ISSUE_17='{"event":"connected","id":1,"created_at":"2026-12-21T10:00:00Z","subject":{"number":17,"repository":{"full_name":"Kukulcan-Software-Designer/KUKULCAN.SharedKernel.Tenants"}}}'
+DISCONNECTED_ISSUE_17='{"event":"disconnected","id":2,"created_at":"2026-12-21T10:01:00Z","subject":{"number":17,"repository":{"full_name":"Kukulcan-Software-Designer/KUKULCAN.SharedKernel.Tenants"}}}'
 CROSS_REPO_ISSUE='{"event":"connected","id":3,"created_at":"2026-12-21T10:00:00Z","subject":{"type":"issue","number":77,"repository":{"full_name":"another-owner/another-repo"}}}'
 CROSS_REFERENCE='{"event":"cross-referenced","id":4,"created_at":"2026-12-21T10:00:00Z","subject":{"type":"issue","number":88,"repository":{"full_name":"Kukulcan-Software-Designer/KUKULCAN.SharedKernel.Tenants"}}}'
 
