@@ -15,7 +15,7 @@ Markdown files are concise, reviewable project references. Their ODT companions 
 | KUKULCAN.SharedKernel.Tenants — Data Model and Persistence | [Documentation/05-DATA-PERSISTENCE.md](05-DATA-PERSISTENCE.md) | [05-DATA-PERSISTENCE.odt](05-DATA-PERSISTENCE.odt) |
 | KUKULCAN.SharedKernel.Tenants — Integrations and Internationalization | [Documentation/06-INTEGRATIONS-I18N.md](06-INTEGRATIONS-I18N.md) | [06-INTEGRATIONS-I18N.odt](06-INTEGRATIONS-I18N.odt) |
 | KUKULCAN.SharedKernel.Tenants — Quality, Testing and Operations | [Documentation/07-QUALITY-OPERATIONS.md](07-QUALITY-OPERATIONS.md) | [07-QUALITY-OPERATIONS.odt](07-QUALITY-OPERATIONS.odt) |
-| KUKULCAN.SharedKernel.Tenants — API Guidelines | [API_GUIDELINES.md](../API_GUIDELINES.md) | [API_GUIDELINES.odt](API_GUIDELINES.odt) |
+| KUKULCAN.SharedKernel.Tenants — API Guidelines | [API_GUIDELINES.md](API_GUIDELINES.md) | [API_GUIDELINES.odt](API_GUIDELINES.odt) |
 
 ## Document governance
 
