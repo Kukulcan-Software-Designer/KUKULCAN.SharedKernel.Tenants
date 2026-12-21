@@ -27,12 +27,14 @@ jobs:
       - name: Configure Git SHA-256 object format
         run: git config --global init.defaultObjectFormat sha256
 
-      # Run only the trusted script from the PR base commit. Fork PRs are
-      # excluded above because pull_request grants them a read-only token.
-      - name: Checkout trusted base commit
+      # Check out the trusted base branch. actions/checkout treats a 64-character
+      # SHA-256 commit ID as a ref name and attempts to fetch it as refs/heads/<sha>,
+      # which does not exist. Fork PRs are excluded above, and only this base
+      # branch's automation script is executed.
+      - name: Checkout trusted base branch
         uses: actions/checkout@v5
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
+          ref: ${{ github.event.pull_request.base.ref }}
           fetch-depth: 1
 
       - name: Close Development-linked issues and conditionally delete source branch
