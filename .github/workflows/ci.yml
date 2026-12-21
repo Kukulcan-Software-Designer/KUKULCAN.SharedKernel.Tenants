@@ -31,6 +31,9 @@ jobs:
       - name: Test merged pull request automation
         run: bash .github/scripts/tests/handle-merged-pull-request.test.sh
 
+      - name: Test completed milestone automation
+        run: bash .github/scripts/tests/close-completed-milestone.test.sh
+
       - name: Setup .NET
         uses: actions/setup-dotnet@v5
         with:
