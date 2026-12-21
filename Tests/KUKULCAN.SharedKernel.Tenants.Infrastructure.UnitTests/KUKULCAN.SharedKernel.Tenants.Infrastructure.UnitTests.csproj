@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsTestProject>true</IsTestProject>
+    <RootNamespace>KUKULCAN.SharedKernel.Tenants.Infrastructure.UnitTests</RootNamespace>
+    <AssemblyName>KUKULCAN.SharedKernel.Tenants.Infrastructure.UnitTests</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Source/KUKULCAN.SharedKernel.Tenants.Infrastructure/KUKULCAN.SharedKernel.Tenants.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="NUnit" />
+    <PackageReference Include="NUnit3TestAdapter" />
+  </ItemGroup>
+</Project>

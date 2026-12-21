@@ -1,21 +1,31 @@
 <Solution>
   <Folder Name="/Documentation/" />
-  <Folder Name="/Documentation/Scripts/" />
-  <Folder Name="/Documentation/Scripts/Docker/" />
   <Folder Name="/Solution Items/">
     <File Path=".gitignore" />
     <File Path="CHANGELOG.md" />
     <File Path="CODE_OF_CONDUCT.md" />
     <File Path="CONTRIBUTING.md" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
     <File Path="global.json" />
     <File Path="GOVERNANCE.md" />
     <File Path="LICENSE" />
     <File Path="README.md" />
     <File Path="stylecop.json" />
   </Folder>
-  <Folder Name="/Solution Items/.github/" />
-  <Folder Name="/Solution Items/.github/workflows/" />
-  <Folder Name="/Source Client/" />
-  <Folder Name="/Source/" />
-  <Folder Name="/Tests/" />
+  <Folder Name="/Source/">
+    <Project Path="Source/KUKULCAN.SharedKernel.Tenants.API/KUKULCAN.SharedKernel.Tenants.API.csproj" />
+    <Project Path="Source/KUKULCAN.SharedKernel.Tenants.Application/KUKULCAN.SharedKernel.Tenants.Application.csproj" />
+    <Project Path="Source/KUKULCAN.SharedKernel.Tenants.Domain/KUKULCAN.SharedKernel.Tenants.Domain.csproj" />
+    <Project Path="Source/KUKULCAN.SharedKernel.Tenants.Infrastructure/KUKULCAN.SharedKernel.Tenants.Infrastructure.csproj" />
+    <Project Path="Source/KUKULCAN.SharedKernel.Tenants.Migrations.MySql/KUKULCAN.SharedKernel.Tenants.Migrations.MySql.csproj" />
+    <Project Path="Source/KUKULCAN.SharedKernel.Tenants.Migrations.PostgreSql/KUKULCAN.SharedKernel.Tenants.Migrations.PostgreSql.csproj" />
+    <Project Path="Source/KUKULCAN.SharedKernel.Tenants.Migrations.SqlServer/KUKULCAN.SharedKernel.Tenants.Migrations.SqlServer.csproj" />
+  </Folder>
+  <Folder Name="/Tests/">
+    <Project Path="Tests/KUKULCAN.SharedKernel.Tenants.API.Integration/KUKULCAN.SharedKernel.Tenants.API.Integration.csproj" />
+    <Project Path="Tests/KUKULCAN.SharedKernel.Tenants.Application.UnitTests/KUKULCAN.SharedKernel.Tenants.Application.UnitTests.csproj" />
+    <Project Path="Tests/KUKULCAN.SharedKernel.Tenants.Domain.UnitTests/KUKULCAN.SharedKernel.Tenants.Domain.UnitTests.csproj" />
+    <Project Path="Tests/KUKULCAN.SharedKernel.Tenants.Infrastructure.UnitTests/KUKULCAN.SharedKernel.Tenants.Infrastructure.UnitTests.csproj" />
+  </Folder>
 </Solution>
