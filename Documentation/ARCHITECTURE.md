@@ -1,8 +1,17 @@
 # Architecture and Deployment Model
 
-**Document version:** 1.0.2
+**Document version:** 1.0.4
 **Status:** M1 architecture principles A1–A7 approved; detailed domain and technical contracts remain pending
 **Last updated:** 2026-12-21
+
+## Document revision history
+
+| Version | Date | Description |
+|---|---|---|
+| 1.0.0 | 2026-12-21 | Initial architecture and deployment scope. |
+| 1.0.1 | 2026-12-21 | Approved central SaaS catalogue availability and fail-safe behavior; clarified cache limits and On-Premises independence. |
+| 1.0.2 | 2026-12-21 | Approved architecture principles A1–A7, including independent service, HTTP-only SaaS consumption, explicit deployment mode, startup dependency and responsibility separation. |
+| 1.0.4 | 2026-12-21 | Added approved Issue #4 Product–Deployment–Tenant relationships, logical cardinalities and downstream decision ownership. |
 
 ## Approved architectural decisions
 
@@ -59,6 +68,54 @@ The central Tenants catalogue is authoritative for SaaS tenant records. The star
 
 Detailed error mapping, retry limits, cache lifetime/invalidation, health reporting, startup checks and operational telemetry belong to the relevant technical and HTTP contracts and must be specified before implementation.
 
+## Approved Product, Deployment and Tenant relationships — Issue #4
+
+### D1 — Central SaaS tenant catalogue and product subscriptions
+- KUKULCAN operates one central `KUKULCAN.SharedKernel.Tenants` service and one authoritative SaaS catalogue of companies (Tenants).
+- A Tenant represents a company. Its identity is global within the central SaaS catalogue and is not duplicated for each product.
+- A company may contract one or multiple KUKULCAN applications.
+- An explicit Tenant–Product subscription/assignment determines the products for which that company is entitled to appear and operate.
+- Each product's tenant selector returns only companies with a subscription/contract for that product. For example, ATLAS may show E1 while Ixchel shows E2 and E3; a company contracting both products appears in both selectors.
+- Product consumers must be identified through a trusted service-to-service mechanism. A caller-supplied product identifier alone is not authoritative. The exact authentication, authorization and HTTP contracts remain assigned to Issues #10 and #11.
+- Product subscription is a SaaS catalogue concern. It does not create a separate tenant catalogue for each product.
+
+### D2 — Shared SaaS deployment per product
+- Each SaaS application runs on one shared deployment for all companies that have contracted that application; it is not deployed separately for each Tenant.
+- All tenants subscribed to the same SaaS product use the same deployed application version.
+- KUKULCAN maintains each SaaS product deployment on the latest published application version and KUKULCAN SharedKernel library versions. Customers receive these updates as part of the SaaS service; they do not purchase each update separately.
+- Different products, such as ATLAS and Ixchel, have distinct product deployments and may have independent release/version schedules.
+- Tenant isolation is logical and must be enforced within the shared product deployment. A shared deployment does not imply shared access to another Tenant's data.
+
+### D3 — Independent On-Premises deployments and update entitlement
+- An On-Premises installation is an independently operated deployment of the purchased product. It is not part of the shared SaaS deployment.
+- The customer retains the purchased application version unless an update is obtained under the update policy.
+- On-Premises application versions use the three-component format `xx.yy.zzz` with this commercial rule:
+  - `xx` represents paid major-version updates; `yy` represents paid feature updates; `zzz` represents free security updates. Only increments to `zzz` are free.
+  - Therefore, from `1.0.000`, `1.0.001` is a free security update, while `1.1.000` and `2.0.000` are paid updates.
+- The installed `KUKULCAN.UPGRADES` service checks KUKULCAN update repositories automatically once per day. Its behavior and schedule can be configured through a JSON configuration file.
+- Eligible free `zzz` security updates are downloaded automatically by UPGRADES; `yy` feature updates are paid. A major `xx` update is not an automatically entitled free update and requires the corresponding purchase/contract.
+- This decision approves automatic checking and downloading of eligible free updates. Automatic installation, restart timing, rollback, staged rollout, repository authentication, package integrity verification and entitlement validation remain technical/operational contracts to be specified before implementation.
+
+### Approved logical cardinalities
+| Relationship | SaaS | On-Premises |
+|---|---|---|
+| Product → Deployment | Exactly one shared deployment per SaaS product in this model | One product may have multiple independent deployments, one per customer installation |
+| Deployment → Tenant | One shared product deployment serves multiple subscribed tenants | Exactly one locally configured tenant per installation, as required by A6 |
+| Product ↔ Tenant | Many-to-many through the explicit Tenant–Product subscription | Local tenant context is installation-bound; central SaaS subscriptions do not govern local resolution |
+
+The reverse cardinality from an On-Premises Tenant to its installations is not constrained by this decision. These are logical architecture cardinalities; physical keys, foreign keys, uniqueness constraints and provider-specific representation belong to Issues #8 and #9.
+
+### Product, Deployment and Tenant relationship summary
+| Dimension | SaaS | On-Premises |
+|---|---|---|
+| Product | Identifies the KUKULCAN application contracted by a company | Identifies the purchased application installed by the customer |
+| Deployment | One shared deployment per SaaS product, serving all subscribed tenants | Independent deployment per customer installation |
+| Tenant | One global company identity in the central catalogue; visible only in products it has contracted | Exactly one locally configured tenant per installation, under A6 |
+| Product availability | Explicit Tenant–Product subscription controls selector visibility and access eligibility | Local installation/product entitlement; no central SaaS tenant subscription is required for local tenant resolution |
+| Version policy | All tenants of a product run the latest version maintained by KUKULCAN | Purchased version retained; `xx` major and `yy` feature updates paid; `zzz` security updates free and automatically downloaded by UPGRADES |
+
+These decisions establish the functional relationship and deployment/update policy. The complete approved Tenant–Product contract lifecycle, cancellation rules, location-change workflow, territorial calendars and audit requirements are specified in `Documentation/API_GUIDELINES/03-FUNCTIONAL-MODEL.md`. Exact identifiers, database cardinalities/constraints, deployment registration, trusted product identity, isolation enforcement and update protocol remain owned by Issues #5–#12 and #21 as applicable. They must not be invented during implementation.
+
 ## Issue #3 acceptance criteria
 
 The following criteria define when the hybrid architecture scope is complete. They are aligned with GitHub Issue #3 and are not statements that runtime behavior has already been implemented.
@@ -72,7 +129,7 @@ The following criteria define when the hybrid architecture scope is complete. Th
 - **AC7 — Recovery authority:** after central service recovery, dependent operations resume against the central catalogue without creating local substitute authorities or shadow tenant identities.
 - **AC8 — On-Premises independence:** each On-Premises installation configures and protects exactly one tenant during installation; resolution and administration are local and do not require Internet or central Tenants availability; login input cannot override the configured tenant.
 - **AC9 — Login tenant selection:** SaaS login presents username, password and a tenant selector; On-Premises login presents username and password only, and obtains the tenant from protected local installation configuration.
-- **AC10 — Identity-boundary separation:** Product identity, Deployment identity and Tenant identity are distinct dimensions; one must not be inferred from another or used to bypass product/deployment/tenant isolation. Detailed relationships and cardinalities remain assigned to Issue #4.
+- **AC10 — Identity-boundary separation:** Product identity, Deployment identity and Tenant identity are distinct dimensions; one must not be inferred from another or used to bypass product/deployment/tenant isolation. Detailed logical relationships and cardinalities are specified in Issue #4; physical relational representation remains assigned to Issues #8 and #9.
 - **AC11 — Responsibility separation:** Tenants does not own identity, user management, RBAC, sessions or product business data; those responsibilities remain with Auth, HostAuth and consuming products as applicable.
 - **AC12 — Documentation consistency:** architecture and related Markdown/ODT documentation consistently records the approved principles, distinguishes approved behavior from pending technical contracts and does not describe unimplemented runtime behavior as delivered.
 - **AC13 — Scope integrity:** no domain entities, persistence schema, migrations, business endpoints, authorization runtime, cache implementation or startup dependency implementation is introduced as part of this architecture/documentation issue.
@@ -105,7 +162,7 @@ A1–A7 and the additional deployment invariants are approved. The following ite
 
 | Pending decision area | Owning issue |
 |---|---|
-| Product, Deployment and Tenant relationships, logical cardinalities and cross-product isolation dimensions | #4 |
+| Product, Deployment and Tenant identifiers, relational representation/provider constraints and cross-product isolation enforcement | #8, #9, #11 |
 | Tenant identifiers, lifecycle states/transitions, uniqueness and retention rules | #5 |
 | Tenant business rules, provisioning and functional lookup/use cases | #6 |
 | Technical layer boundaries, deployment configuration, startup dependency checks, readiness and component responsibilities | #7 |

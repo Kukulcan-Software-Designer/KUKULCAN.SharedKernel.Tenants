@@ -12,7 +12,10 @@ An independently deployable central Web API that owns the authoritative tenant c
 - **Runtime outage policy:** if Tenants becomes unavailable after successful startup, operations requiring central tenant resolution/validation fail safely. Unrelated operations may continue only while isolation, security and consistency remain intact.
 - **On-Premises independence:** each On-Premises installation configures and protects exactly one tenant during installation and resolves/administers it locally, without Internet or central Tenants dependency.
 - **Login tenant selection:** SaaS login uses username, password and a tenant selector; On-Premises login uses username and password, with the tenant supplied by protected local installation configuration.
-- **Distinct identity dimensions:** Product, Deployment and Tenant identities are separate; detailed relationships and cardinalities remain assigned to Issue #4.
+- **SaaS product subscriptions:** one global company catalogue; a company may contract multiple products, and each product selector shows only its subscribed companies.
+- **SaaS deployment:** one shared deployment per product serves all subscribed tenants and is maintained on the latest application and SharedKernel library versions.
+- **On-Premises deployments:** each customer installation is independent. For `xx.yy.zzz`, `xx` major-version and `yy` feature updates are paid; only `zzz` security updates are free and automatically downloaded by the installed, daily-checking, JSON-configurable `KUKULCAN.UPGRADES` service.
+- **Distinct identity dimensions:** Product, Deployment and Tenant identities are separate; exact relational identifiers and constraints remain subject to the downstream design issues.
 
 ## Solution structure
 
