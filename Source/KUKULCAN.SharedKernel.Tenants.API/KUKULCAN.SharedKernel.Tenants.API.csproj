@@ -8,7 +8,7 @@
     <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
     <RootNamespace>KUKULCAN.SharedKernel.Tenants.API</RootNamespace>
     <AssemblyName>KUKULCAN.SharedKernel.Tenants.API</AssemblyName>
-    <SolutionDir>$(MSBuildThisFileDirectory)</SolutionDir>
+    <SolutionDir>$(MSBuildThisFileDirectory)..\..\</SolutionDir>
     <BaseOutputPath>$(SolutionDir)Bin\$(MSBuildProjectName)\</BaseOutputPath>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>

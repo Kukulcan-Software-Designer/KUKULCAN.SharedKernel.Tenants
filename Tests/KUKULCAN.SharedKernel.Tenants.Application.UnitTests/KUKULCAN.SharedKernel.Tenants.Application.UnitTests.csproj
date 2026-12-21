@@ -8,7 +8,7 @@
     <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
     <RootNamespace>KUKULCAN.SharedKernel.Tenants.Application.UnitTests</RootNamespace>
     <AssemblyName>KUKULCAN.SharedKernel.Tenants.Application.UnitTests</AssemblyName>
-    <SolutionDir>$(MSBuildThisFileDirectory)</SolutionDir>
+    <SolutionDir>$(MSBuildThisFileDirectory)..\..\</SolutionDir>
     <BaseOutputPath>$(SolutionDir)Bin\$(MSBuildProjectName)\</BaseOutputPath>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
