@@ -35,6 +35,18 @@
     <File Path="ROADMAP.md" />
     <File Path="stylecop.json" />
   </Folder>
+  <Folder Name="/Solution Items/.github/" />
+  <Folder Name="/Solution Items/.github/scripts/">
+    <File Path=".github\scripts\handle-merged-pull-request.sh" />
+  </Folder>
+  <Folder Name="/Solution Items/.github/scripts/tests/">
+    <File Path=".github\scripts\tests\handle-merged-pull-request.test.sh" />
+  </Folder>
+  <Folder Name="/Solution Items/.github/workflows/">
+    <File Path=".github\workflows\ci.yml" />
+    <File Path=".github\workflows\coverage.yml" />
+    <File Path=".github\workflows\delete-merged-branches.yml" />
+  </Folder>
   <Folder Name="/Source/">
     <Project Path="Source/KUKULCAN.SharedKernel.Tenants.API/KUKULCAN.SharedKernel.Tenants.API.csproj" />
     <Project Path="Source/KUKULCAN.SharedKernel.Tenants.Application/KUKULCAN.SharedKernel.Tenants.Application.csproj" />

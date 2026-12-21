@@ -1,38 +1,38 @@
-name: Delete merged branches (except main/develop)
+name: Handle merged pull requests
 
 on:
-  pull_request:
+  pull_request_target:
     types: [closed]
 
 permissions:
   contents: write
+  issues: write
+  pull-requests: read
 
 jobs:
-  delete-branch:
+  handle-merged-pull-request:
     if: github.event.pull_request.merged == true
     runs-on: ubuntu-latest
+    timeout-minutes: 5
 
     steps:
       - name: Configure Git SHA-256 object format
         run: git config --global init.defaultObjectFormat sha256
 
-      - name: Checkout repository
+      # pull_request_target runs with base-repository permissions. Check out only
+      # the trusted base commit; never execute files from the PR head.
+      - name: Checkout trusted base commit
         uses: actions/checkout@v5
         with:
-          ref: ${{ github.head_ref || github.ref }}
+          ref: ${{ github.event.pull_request.base.sha }}
           fetch-depth: 1
 
-      - name: Determine branch name
-        id: vars
-        run: echo "branch=${GITHUB_HEAD_REF}" >> "$GITHUB_OUTPUT"
-
-      - name: Delete branch if allowed
-        if: >-
-          steps.vars.outputs.branch != 'main' &&
-          steps.vars.outputs.branch != 'develop' &&
-          steps.vars.outputs.branch != 'Develop'
+      - name: Close linked Development issues and conditionally delete source branch
         env:
-          BRANCH_NAME: ${{ steps.vars.outputs.branch }}
-        run: |
-          echo "Deleting branch: ${BRANCH_NAME}"
-          git push origin --delete "${BRANCH_NAME}"
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_BRANCH: ${{ github.event.pull_request.base.ref }}
+          HEAD_BRANCH: ${{ github.event.pull_request.head.ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: bash .github/scripts/handle-merged-pull-request.sh
