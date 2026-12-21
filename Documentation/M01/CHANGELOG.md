@@ -72,3 +72,5 @@ This changelog tracks approved and delivered documentation changes for the GitHu
 - Restricted administrative cancellation causes and descriptions to KUKULCAN and expressly authorized internal users.
 - Clarified that an authorized location change includes express authorization to recalculate all still-active grace periods from each period's first day using the new territorial calendar, with separate audit identification of both decisions and recalculation of both boundary dates.
 - Replaced the inherited Functional Model ODT structure with a complete companion generated from the current Markdown source, including a regenerated contents section and removal of superseded draft sections and pending-state descriptions.
+
+<!-- Workflow smoke-test marker: documentation-only change. -->
