@@ -13,7 +13,7 @@ cat > "${TEST_TMP}/bin/gh" <<'FAKE_GH'
 set -euo pipefail
 printf '%s\n' "$*" >> "${GH_LOG}"
 case "$1 $2" in
-  'pr view') printf '%s' "${FAKE_LINKED_ISSUES:-}" ;;
+  'api graphql') printf '%s' "${FAKE_LINKED_ISSUES:-}" ;;
   'issue view') printf '%s' "${FAKE_ISSUE_STATE:-OPEN}" ;;
   'issue close'|'api --method') ;;
   *) echo "Unexpected gh invocation: $*" >&2; exit 2 ;;

@@ -8,10 +8,14 @@ set -euo pipefail
 : "${HEAD_REPO:?HEAD_REPO is required}"
 
 # GitHub's Development links are exposed by the PR's closing issue references.
-linked_issues="$(gh pr view "${PR_NUMBER}" \
-  --repo "${GITHUB_REPOSITORY}" \
-  --json closingIssuesReferences \
-  --jq '.closingIssuesReferences[] | [.repository.nameWithOwner, (.number | tostring)] | @tsv')"
+repository_owner="${GITHUB_REPOSITORY%%/*}"
+repository_name="${GITHUB_REPOSITORY#*/}"
+linked_issues="$(gh api graphql \
+  -F owner="${repository_owner}" \
+  -F repo="${repository_name}" \
+  -F pr="${PR_NUMBER}" \
+  -f query='query($owner: String!, $repo: String!, $pr: Int!) { repository(owner: $owner, name: $repo) { pullRequest(number: $pr) { closingIssuesReferences(first: 100) { nodes { number repository { nameWithOwner } } } } } }' \
+  --jq '.data.repository.pullRequest.closingIssuesReferences.nodes[] | [.repository.nameWithOwner, (.number | tostring)] | @tsv')"
 
 while IFS=$'\t' read -r issue_repo issue_number; do
   [[ -n "${issue_repo}" && -n "${issue_number}" ]] || continue
