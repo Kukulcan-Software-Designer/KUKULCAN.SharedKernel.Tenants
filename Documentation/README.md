@@ -8,13 +8,13 @@ Markdown files are concise, reviewable project references. Their ODT companions 
 
 | Subject | Markdown | Extended ODT |
 |---|---|---|
-| KUKULCAN.SharedKernel.Tenants — Purpose and Scope | [Documentation/01-PURPOSE-AND-SCOPE.md](01-PURPOSE-AND-SCOPE.md) | [01-PURPOSE-AND-SCOPE.odt](01-PURPOSE-AND-SCOPE.odt) |
-| KUKULCAN.SharedKernel.Tenants — Architecture and Deployment Model | [Documentation/ARCHITECTURE.md](ARCHITECTURE.md) | [ARCHITECTURE.odt](ARCHITECTURE.odt) |
-| KUKULCAN.SharedKernel.Tenants — Functional Model and Lifecycle | [Documentation/03-FUNCTIONAL-MODEL.md](03-FUNCTIONAL-MODEL.md) | [03-FUNCTIONAL-MODEL.odt](03-FUNCTIONAL-MODEL.odt) |
-| KUKULCAN.SharedKernel.Tenants — HTTP, Security and Audit Contracts | [Documentation/04-HTTP-SECURITY-AUDIT.md](04-HTTP-SECURITY-AUDIT.md) | [04-HTTP-SECURITY-AUDIT.odt](04-HTTP-SECURITY-AUDIT.odt) |
-| KUKULCAN.SharedKernel.Tenants — Data Model and Persistence | [Documentation/05-DATA-PERSISTENCE.md](05-DATA-PERSISTENCE.md) | [05-DATA-PERSISTENCE.odt](05-DATA-PERSISTENCE.odt) |
-| KUKULCAN.SharedKernel.Tenants — Integrations and Internationalization | [Documentation/06-INTEGRATIONS-I18N.md](06-INTEGRATIONS-I18N.md) | [06-INTEGRATIONS-I18N.odt](06-INTEGRATIONS-I18N.odt) |
-| KUKULCAN.SharedKernel.Tenants — Quality, Testing and Operations | [Documentation/07-QUALITY-OPERATIONS.md](07-QUALITY-OPERATIONS.md) | [07-QUALITY-OPERATIONS.odt](07-QUALITY-OPERATIONS.odt) |
+| KUKULCAN.SharedKernel.Tenants — Purpose and Scope | [01-PURPOSE-AND-SCOPE.md](API_GUIDELINES/01-PURPOSE-AND-SCOPE.md) | [01-PURPOSE-AND-SCOPE.odt](API_GUIDELINES/01-PURPOSE-AND-SCOPE.odt) |
+| KUKULCAN.SharedKernel.Tenants — Architecture and Deployment Model | [ARCHITECTURE.md](ARCHITECTURE.md) | [ARCHITECTURE.odt](ARCHITECTURE.odt) |
+| KUKULCAN.SharedKernel.Tenants — Functional Model and Lifecycle | [03-FUNCTIONAL-MODEL.md](API_GUIDELINES/03-FUNCTIONAL-MODEL.md) | [03-FUNCTIONAL-MODEL.odt](API_GUIDELINES/03-FUNCTIONAL-MODEL.odt) |
+| KUKULCAN.SharedKernel.Tenants — HTTP, Security and Audit Contracts | [04-HTTP-SECURITY-AUDIT.md](API_GUIDELINES/04-HTTP-SECURITY-AUDIT.md) | [04-HTTP-SECURITY-AUDIT.odt](API_GUIDELINES/04-HTTP-SECURITY-AUDIT.odt) |
+| KUKULCAN.SharedKernel.Tenants — Data Model and Persistence | [05-DATA-PERSISTENCE.md](API_GUIDELINES/05-DATA-PERSISTENCE.md) | [05-DATA-PERSISTENCE.odt](API_GUIDELINES/05-DATA-PERSISTENCE.odt) |
+| KUKULCAN.SharedKernel.Tenants — Integrations and Internationalization | [06-INTEGRATIONS-I18N.md](API_GUIDELINES/06-INTEGRATIONS-I18N.md) | [06-INTEGRATIONS-I18N.odt](API_GUIDELINES/06-INTEGRATIONS-I18N.odt) |
+| KUKULCAN.SharedKernel.Tenants — Quality, Testing and Operations | [07-QUALITY-OPERATIONS.md](API_GUIDELINES/07-QUALITY-OPERATIONS.md) | [07-QUALITY-OPERATIONS.odt](API_GUIDELINES/07-QUALITY-OPERATIONS.odt) |
 | KUKULCAN.SharedKernel.Tenants — API Guidelines | [API_GUIDELINES.md](API_GUIDELINES.md) | [API_GUIDELINES.odt](API_GUIDELINES.odt) |
 
 ## Document governance
