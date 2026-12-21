@@ -34,3 +34,14 @@ dotnet test KUKULCAN.SharedKernel.Tenants.slnx --no-build
 ```
 
 The initial structure intentionally contains no tenant business logic, persistence model, database migrations, authentication policy or HTTP business endpoints. Those require their respective functional and technical contracts and will be implemented using the agreed RED → Source → GREEN → Coverage workflow.
+
+## Documentation
+
+The documentation set is maintained in Markdown and extended OpenDocument Text (ODT) formats.
+
+- [Documentation index](Documentation/README.md)
+- [API Guidelines](API_GUIDELINES.md)
+- [Architecture and deployment model](Documentation/ARCHITECTURE.md)
+- [Project roadmap](ROADMAP.md)
+
+Markdown files provide concise, reviewable references. ODT companions contain expanded explanations, tables and diagrams, together with a cover, revision history, table of contents and numbered content pages. All documents distinguish approved decisions from planned or pending behavior.

@@ -1,39 +1,38 @@
-# Initial Architecture — KUKULCAN.SharedKernel.Tenants
+# Architecture and Deployment Model
 
-## Scope of this scaffold
+**Document version:** 1.0.0
+**Status:** Initial architecture baseline; detailed boundaries are tracked by M1
+**Last updated:** 2026-12-21
 
-This commit establishes project boundaries and provider-specific migration assembly boundaries only. It does not define tenant fields, lifecycle rules, identifiers, uniqueness constraints, API routes, authorization policy, database schema, or migration contents.
+## Approved deployment model
+| Concern | SaaS | On-Premises |
+|---|---|---|
+| Tenant catalogue | Central Tenants service | Local application configuration/storage |
+| Tenant cardinality | Multiple tenants, subject to product policy | One configured tenant |
+| Tenant administration | Authorized central operations | Local product administration |
+| Internet dependency | Required only where SaaS service connectivity is needed | Not required for ordinary tenant resolution |
+| Login tenant selection | Username, password and tenant selector | Username and password; tenant from protected local configuration |
+| Central service outage | SaaS tenant-management operations may be unavailable; consumers must fail safely | No effect on local tenant resolution |
+
+The On-Premises tenant identifier is established during installation and protected from modification through the login request. The product must not call the central Tenants service to resolve its only tenant.
+
+## Logical layers
+- API: ASP.NET Core host, HTTP transport, validation boundary, OpenAPI and dependency composition.
+- Application: use-case orchestration and application-facing abstractions.
+- Domain: tenant concepts and invariants, after functional decisions are approved.
+- Infrastructure: persistence and external adapters.
+- Migrations: provider-specific EF Core migration assemblies for SQL Server, MySQL and PostgreSQL.
 
 ## Dependency direction
+API → Application → Domain
+API → Infrastructure → Application / database abstractions
+Infrastructure → Domain
+Migrations for each provider → Infrastructure + provider driver
 
-```text
-API
- ├── Application
- └── Infrastructure
-      ├── Application
-      └── KUKULCAN.SharedKernel.Database (NuGet)
+KUKULCAN.SharedKernel supplies shared primitives and KUKULCAN.SharedKernel.Database supplies the database foundation. Exact responsibilities and versions must be verified against published package contracts when implementation begins.
 
-Application ──> Domain
-Domain ───────> KUKULCAN.SharedKernel (NuGet)
+## Isolation dimensions
+Product identity, deployment identity and tenant identity are distinct dimensions. The architecture must not infer one from another or permit a tenant identifier supplied by an untrusted caller to override the authenticated and authorized context. The precise data model and enforcement points are pending M1–M4 decisions.
 
-Migrations.SqlServer ──> Infrastructure + EF Core SQL Server provider
-Migrations.MySql ──────> Infrastructure + EF Core MySQL provider
-Migrations.PostgreSql ─> Infrastructure + EF Core PostgreSQL provider
-```
-
-## Database providers
-
-The published `KUKULCAN.SharedKernel.Database` package is provider-neutral and its current NuGet version is 1.1.0. Concrete provider drivers are referenced by the consuming Infrastructure/migration projects, not by the shared database package itself.
-
-## Localization dependency
-
-The existing KUKULCAN internationalization component is a separately hosted Web API/service. The exact NuGet package ID `KUKULCAN.SharedKernel.i18n` does not currently resolve from the public NuGet flat-container feed. A typed HTTP client or another published integration package must be selected after its public contract is confirmed. No local project reference to the i18n service has been introduced.
-
-## Deployment modes
-
-- SaaS deployments use the central Tenants API.
-- On-Premises deployments configure and manage one tenant locally, without depending on the central service.
-
-## Deferred design decisions
-
-Tenant aggregate structure, tenant status/lifecycle, tenant identifiers, API contracts, authorization, auditing, soft deletion, localization failure behavior, provider-specific schema parity, and migration strategy remain outside this structural scaffold.
+## Architectural decisions still pending
+Aggregate boundaries, tenant identifiers, lifecycle states, uniqueness rules, provisioning workflows, tenancy lookup, service-to-service identity, endpoint versioning, data partitioning and failure policies must be closed through their corresponding GitHub Issues before implementation.
