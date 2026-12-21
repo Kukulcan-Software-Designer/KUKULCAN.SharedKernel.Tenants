@@ -40,7 +40,7 @@ The initial structure intentionally contains no tenant business logic, persisten
 The documentation set is maintained in Markdown and extended OpenDocument Text (ODT) formats.
 
 - [Documentation index](Documentation/README.md)
-- [API Guidelines](API_GUIDELINES.md)
+- [API Guidelines](Documentation/API_GUIDELINES.md)
 - [Architecture and deployment model](Documentation/ARCHITECTURE.md)
 - [Project roadmap](ROADMAP.md)
 
