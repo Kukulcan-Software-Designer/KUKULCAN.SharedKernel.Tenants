@@ -15,9 +15,9 @@ timeline_pages="$(gh api --paginate --slurp \
 
 linked_events="$(jq -r '
   add
-  | sort_by(.created_at // "", .id // 0)[]
+  | sort_by([.created_at // "", .id // 0])[]
   | select(.event == "connected" or .event == "disconnected")
-  | select(.subject.type == "issue")
+  | select(.subject.number != null)
   | [
       .event,
       (.subject.number // "" | tostring),
