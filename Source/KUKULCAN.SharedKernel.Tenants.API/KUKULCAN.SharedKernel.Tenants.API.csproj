@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <RootNamespace>KUKULCAN.SharedKernel.Tenants.API</RootNamespace>
+    <AssemblyName>KUKULCAN.SharedKernel.Tenants.API</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../KUKULCAN.SharedKernel.Tenants.Application/KUKULCAN.SharedKernel.Tenants.Application.csproj" />
+    <ProjectReference Include="../KUKULCAN.SharedKernel.Tenants.Infrastructure/KUKULCAN.SharedKernel.Tenants.Infrastructure.csproj" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+  </ItemGroup>
+</Project>

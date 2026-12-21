@@ -1,0 +1,57 @@
+name: Code Coverage
+
+on:
+  push:
+    branches:
+      - main
+      - Develop
+  pull_request:
+    branches:
+      - main
+      - Develop
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  coverage:
+    name: Measure and publish Tenants API coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Configure Git SHA-256 object format
+        run: git config --global init.defaultObjectFormat sha256
+
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.head_ref || github.ref }}
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore solution
+        run: dotnet restore KUKULCAN.SharedKernel.Tenants.slnx
+
+      - name: Build solution
+        run: dotnet build KUKULCAN.SharedKernel.Tenants.slnx --no-restore --configuration Release
+
+      - name: Run API integration tests with coverage
+        run: >-
+          dotnet test
+          Tests/KUKULCAN.SharedKernel.Tenants.API.Integration/KUKULCAN.SharedKernel.Tenants.API.Integration.csproj
+          --no-build
+          --configuration Release
+          --logger "console;verbosity=normal"
+          --collect:"XPlat Code Coverage"
+
+      - name: Upload API integration coverage
+        uses: actions/upload-artifact@v4
+        with:
+          name: kukulcan-sharedkernel-tenants-api-integration-coverage
+          path: Tests/KUKULCAN.SharedKernel.Tenants.API.Integration/TestResults/**/coverage.cobertura.xml
+          if-no-files-found: error

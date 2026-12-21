@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>KUKULCAN.SharedKernel.Tenants.Application</RootNamespace>
+    <AssemblyName>KUKULCAN.SharedKernel.Tenants.Application</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../KUKULCAN.SharedKernel.Tenants.Domain/KUKULCAN.SharedKernel.Tenants.Domain.csproj" />
+    <PackageReference Include="KUKULCAN.SharedKernel" />
+  </ItemGroup>
+</Project>
