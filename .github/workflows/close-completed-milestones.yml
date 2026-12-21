@@ -1,0 +1,40 @@
+name: Close completed milestones
+
+# Issue lifecycle events are delivered to workflows present on the default branch.
+# Promote this workflow to main so it can process issue closures repository-wide.
+on:
+  issues:
+    types: [closed]
+
+# Serialize checks for the same milestone. If several issues close together,
+# the latest queued run rechecks the complete milestone state after earlier runs.
+concurrency:
+  group: close-milestone-${{ github.event.issue.milestone.number || github.event.issue.number }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  close-completed-milestone:
+    if: github.event.issue.milestone != null
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Configure Git SHA-256 object format
+        run: git config --global init.defaultObjectFormat sha256
+
+      - name: Checkout trusted default-branch automation
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 1
+
+      - name: Close milestone when no open issues remain
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          ISSUE_MILESTONE_NUMBER: ${{ github.event.issue.milestone.number }}
+        run: bash .github/scripts/close-completed-milestone.sh
