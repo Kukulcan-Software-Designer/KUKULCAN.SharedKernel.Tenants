@@ -1,6 +1,6 @@
 # Functional Model and Lifecycle
 
-**Document version:** 1.0.5
+**Document version:** 1.0.6
 **Status:** Issue #4 functional decisions approved; Issue #6 SaaS registration decisions 1–7 approved; remaining functional use cases and technical contracts remain open
 **Last updated:** 2026-12-22
 
@@ -14,7 +14,7 @@
 | 1.0.3 | 2026-12-21 | Added cancellation, future-period and territorial-calendar clarifications. |
 | 1.0.4 | 2026-12-21 | Corrected cancellation and future-annulment rules; clarified administrative visibility, concurrent cancellation handling and explicitly authorized territorial grace recalculation. |
 | 1.0.5 | 2026-12-22 | Added approved Issue #6 SaaS self-registration and assisted-registration decisions 1–6, including responsibility, documentary evidence, incomplete dossiers, shared completion and continuous company consultation. |
-| 1.0.6 | 2026-12-22 | Added approved Issue #6 Decision 7: product-selector eligibility requires an Active Tenant and an effective Tenant–Product contract, including applicable grace. |
+| 1.0.6 | 2026-12-22 | Added the independent SaaS product-selector eligibility section for Issue #6 Decision 7, including the effective-contract/grace rule, lifecycle exclusions, evaluation outcomes and use-case boundaries. |
 
 ## Functional responsibility
 
@@ -277,7 +277,68 @@ This section records the approved Issue #6 decisions for initiating and completi
 
 ### Decision boundary
 
-The six approved decisions in this section define the registration channels, responsibility for assisted data entry, documentary basis, permission to begin with an incomplete dossier, shared completion responsibilities and continuous company consultation. They do not define endpoint contracts, credential issuance, authentication protocols, role/permission names, evidence file formats, retention periods, review SLAs or implementation status.
+The seven approved Issue #6 decisions documented in this section and the independent selector-eligibility section define the registration channels, responsibility for assisted data entry, documentary basis, permission to begin with an incomplete dossier, shared completion responsibilities and continuous company consultation and product-selector eligibility. They do not define endpoint contracts, credential issuance, authentication protocols, role/permission names, evidence file formats, retention periods, review SLAs or implementation status.
+
+## SaaS product-selector eligibility — Issue #6, Decision 7
+
+This rule governs whether a company/Tenant is discoverable and selectable in the tenant selector of a SaaS product. It is independent of the Tenant lifecycle and Tenant–Product contract lifecycles: neither lifecycle changes the other, and selector eligibility is derived from both.
+
+### Mandatory eligibility conditions
+
+A Tenant is selectable for a given SaaS product if and only if both conditions are true at the time the selector is evaluated:
+
+1. The Tenant's general lifecycle state is `Active`.
+2. The Tenant has an effective Tenant–Product contract for the product requesting the selector.
+
+An applicable contract grace period counts as effective for selector visibility. A future contract that has not reached its effective start date does not qualify. Once the applicable grace period has expired and the contract is no longer effective, the Tenant is no longer selectable.
+
+### Mandatory exclusions
+
+A Tenant in any of the following general lifecycle states is not selectable, regardless of whether a current contract or grace period exists:
+
+- `PendingActivation`
+- `Suspended`
+- `Archived`
+
+The contract condition cannot override a disallowed Tenant lifecycle state. Likewise, an `Active` Tenant without an effective contract for the requested product is not selectable.
+
+### Selector evaluation and outcome
+
+- The selector is scoped to the SaaS product making the request; only that product's effective Tenant–Product relationship is evaluated.
+- The result contains only Tenants satisfying both mandatory conditions.
+- A Tenant becoming `Active` does not make it selectable without an effective contract for that product.
+- A contract becoming effective or entering an applicable grace period does not make a non-`Active` Tenant selectable.
+- A lifecycle or contract change affects selector eligibility only through reevaluation of these conditions; it does not itself activate a Tenant, create/renew a contract or authorize product operations.
+
+### Functional use case: list selectable Tenants for a SaaS product
+
+**Actor**
+- An authenticated SaaS product/deployment requesting the tenant selector, under the trusted product identity and access rules defined by the relevant security/API issues.
+
+**Preconditions**
+- The request is made against the central SaaS Tenants service.
+- The requesting product is identified and authorized.
+- Tenant lifecycle state and Tenant–Product contract status are available for evaluation.
+
+**Main flow**
+1. The product requests the list of Tenants selectable for its product.
+2. Tenants evaluates each candidate's general lifecycle state.
+3. Tenants excludes every candidate not in `Active`.
+4. For each remaining candidate, Tenants evaluates whether an effective contract exists for the requesting product, treating an applicable grace period as effective.
+5. Tenants returns only candidates satisfying both conditions.
+
+**Result and invariants**
+- The product receives only selectable Tenants for its own product.
+- The central SaaS catalogue remains unique; this rule does not introduce product-specific catalogues.
+- Tenant lifecycle and contract lifecycle remain independent.
+- Selector visibility is not an authorization grant for unrelated operations and does not replace operation-time validation.
+
+**Excluded and boundary outcomes**
+- `PendingActivation`, `Suspended` and `Archived` Tenants are omitted even when a contract is current or in grace.
+- An `Active` Tenant without an effective contract for the requesting product is omitted.
+- A future, not-yet-effective contract does not qualify.
+- An expired contract outside its applicable grace period does not qualify.
+- Detailed HTTP response shapes, cache invalidation, consistency windows and authorization enforcement remain assigned to the relevant technical issues; this decision does not prescribe their implementation.
 
 ## Expected functional capabilities
 
