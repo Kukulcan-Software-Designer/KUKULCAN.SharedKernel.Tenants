@@ -66,6 +66,34 @@ Security improvements.
 
 - Work in progress.
 
+### FEATURES — M02
+- **Decision traceability:** explicitly labelled identity-dossier access, confidentiality and handling as approved Decision 117; mapped its purpose-limited access, role-based minimization, restricted evidence exposure, sensitive-access audit, lawful third-party transmission, privacy rights and independent security-case controls to TEN-DOS-036–040.
+- **Decision traceability:** explicitly labelled the identity-data retention matrix as approved Decision 118; mapped the eight retention categories and their category-specific legal bases, absence of arbitrary universal periods, protection of mandatory-retention records, non-deletion on contract termination/Archived status, lawful erasure/anonymization and verifiable disposition to TEN-RET-001–040.
+- **Decision traceability:** explicitly labelled loss or modification of legal capacity as approved Decision 115; added TEN-DOS-079–089 for dedicated administrative cases, evidence-based legal assessment, legal succession, representation, scoped operational restrictions, preservation of obligations and independent archival controls.
+- **Decision traceability:** explicitly labelled identity-data quality and coherence as approved Decision 116; added TEN-DOS-090–099 for jurisdictional validation, original and normalized identifiers, official legal names, country-specific addresses, legal date semantics, cross-field coherence, correction history, review flags and versioned validation rules.
+
+- **Issue #5 — Tenant identity and lifecycle:** consolidated approved decisions 1–129 covering Tenant identity and uniqueness, SaaS lifecycle states and transitions, activation, suspension, reactivation, archival, administrative situations, identity verification, legal-entity changes, historical integrity, retention and disposition.
+- **Activation:** documented the complete request, review, authorization, execution, rejection/withdrawal and notification procedure, including separation of duties and independence from product contracting.
+- **Lifecycle:** documented the complete permitted transition matrix and the rules for ordinary/automatic suspension, reactivation and irreversible archival.
+- **Identity dossier:** documented minimum and jurisdiction-specific legal identity requirements, documentary evidence, pending information, activation blockers, verification, updates, legal-capacity changes, data quality and confidentiality.
+- **Decision traceability:** explicitly labelled documentary evidence as approved Decision 110 and pending-information handling as approved Decision 111 in the consolidated specification; both decisions are mapped to their existing requirement IDs.
+- **Decision traceability:** explicitly labelled activation blockers and activation data classification as approved Decision 112; added individually traceable requirements TEN-DOS-061–077 covering each blocker, essential/conditionally essential/complementary data, non-applicability, external verification, jurisdictional rules and data minimization.
+- **Decision traceability:** explicitly labelled identity-data updates as approved Decision 113 and periodic identity verification as approved Decision 114; added TEN-DOS-078 to guarantee reconstruction of the legal identity applicable at any historical instant. Existing TEN-DOS-019–031 are mapped to the approved decision sections.
+- **Retention:** documented retention categories, legal identity history, administrative cases, evidence, personal data, audit, derived data, Legal Hold, controlled disposition, policy review and closure.
+
+## Changed
+
+### CHANGES — M02
+
+- Added Documentation/API_GUIDELINES/02-TENANT-IDENTITY-LIFECYCLE.md as the consolidated functional specification for Issue #5.
+- Added the matching extended ODT document with cover, revision history, unnumbered table of contents, document/version header and numbered content pages.
+- Revised the Issue #5 specification to version 1.0.5: individually traceable minimum dossier requirements (TEN-DOS-041–050), natural-person proprietor requirements (TEN-DOS-051–060), and Decision 112 activation blockers/classification requirements (TEN-DOS-061–077), including data minimization. Added Decision 115 and 116 requirements TEN-DOS-079–099 for legal-capacity case handling and identity-data quality/coherence. Explicitly labelled Decision 117 access/confidentiality and Decision 118 retention/disposition sections, mapping them to TEN-DOS-036–040 and TEN-RET-001–040.
+- Updated the ODT revision history and document-version text to 1.0.5; validated ZIP integrity and XML well-formedness. A rendering check was not available because LibreOffice is not installed on the current workstation.
+- Updated the Documentation index and solution items to include the new Markdown/ODT pair.
+- Preserved the pre-existing local Documentation/README.md correction that removes a link to the missing M01 changelog.
+- Kept the Issue #4 Product–Deployment–Tenant and Tenant–Product contract specification separate in 03-FUNCTIONAL-MODEL.md.
+- No production code, database schema, migrations, API endpoints or runtime behavior were implemented by this documentation change.
+
 ---
 
 # [1.0.0] - 2026-07-30

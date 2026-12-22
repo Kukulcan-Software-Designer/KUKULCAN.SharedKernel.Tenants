@@ -1,7 +1,7 @@
 # Documentation index — KUKULCAN.SharedKernel.Tenants
 
-**Documentation baseline:** 1.0.4
-**Last updated:** 2026-12-21
+**Documentation baseline:** 1.0.5
+**Last updated:** 2026-12-22
 **Author:** Juan Manuel Pardo García (jpardokukulcan)
 
 Markdown files are concise, reviewable project references. Their ODT companions contain expanded explanations, tables and diagrams where appropriate, a cover, a revision history, a table of contents, and numbered content pages.
@@ -9,6 +9,7 @@ Markdown files are concise, reviewable project references. Their ODT companions 
 | Subject | Markdown | Extended ODT |
 |---|---|---|
 | Purpose and Scope | [01-PURPOSE-AND-SCOPE.md](API_GUIDELINES/01-PURPOSE-AND-SCOPE.md) | [01-PURPOSE-AND-SCOPE.odt](API_GUIDELINES/01-PURPOSE-AND-SCOPE.odt) |
+| Tenant Identity, Lifecycle and Retention | [02-TENANT-IDENTITY-LIFECYCLE.md](API_GUIDELINES/02-TENANT-IDENTITY-LIFECYCLE.md) | [02-TENANT-IDENTITY-LIFECYCLE.odt](API_GUIDELINES/02-TENANT-IDENTITY-LIFECYCLE.odt) |
 | Architecture and Deployment Model | [ARCHITECTURE.md](ARCHITECTURE.md) | [ARCHITECTURE.odt](ARCHITECTURE.odt) |
 | Functional Model and Lifecycle | [03-FUNCTIONAL-MODEL.md](API_GUIDELINES/03-FUNCTIONAL-MODEL.md) | [03-FUNCTIONAL-MODEL.odt](API_GUIDELINES/03-FUNCTIONAL-MODEL.odt) |
 | HTTP, Security and Audit Contracts | [04-HTTP-SECURITY-AUDIT.md](API_GUIDELINES/04-HTTP-SECURITY-AUDIT.md) | [04-HTTP-SECURITY-AUDIT.odt](API_GUIDELINES/04-HTTP-SECURITY-AUDIT.odt) |
@@ -17,15 +18,13 @@ Markdown files are concise, reviewable project references. Their ODT companions 
 | Quality, Testing and Operations | [07-QUALITY-OPERATIONS.md](API_GUIDELINES/07-QUALITY-OPERATIONS.md) | [07-QUALITY-OPERATIONS.odt](API_GUIDELINES/07-QUALITY-OPERATIONS.odt) |
 | API Guidelines | [API_GUIDELINES.md](API_GUIDELINES.md) | [API_GUIDELINES.odt](API_GUIDELINES.odt) |
 
-## Milestone changelogs
-- [M01 — Architecture and Deployment Model changelog](M01/CHANGELOG.md): approved FEATURES and documentation CHANGES tracked against M01 Issues.
-
 ## Document governance
 - Initial document version: 1.0.0.
 - Current architecture document version: 1.0.4.
+- Current Tenant Identity, Lifecycle and Retention document version: 1.0.5.
 - Current Functional Model version: 1.0.4; other API Guidelines and topic-document versions remain 1.0.1.
 - Revision author: Juan Manuel Pardo García (jpardokukulcan).
-- Revision date: 2026-12-21.
+- Revision date: 2026-12-22.
 - Issue #4 approved Product–Tenant subscriptions, deployment cardinalities, the complete contract lifecycle, location-change governance, territorial calendars, audit rules and On-Premises update entitlement. Functional Model version 1.0.4 incorporates the subsequently approved cancellation, future-period annulment and territorial recalculation clarifications.
 - Keep each Markdown and ODT pair aligned; update both version numbers and change-history tables together.
 - Approved decisions and issue acceptance criteria take precedence over explanatory summaries.

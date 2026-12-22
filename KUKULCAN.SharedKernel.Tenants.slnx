@@ -9,6 +9,8 @@
   <Folder Name="/Documentation/API_GUIDELINES/">
     <File Path="Documentation\API_GUIDELINES\01-PURPOSE-AND-SCOPE.md" />
     <File Path="Documentation\API_GUIDELINES\01-PURPOSE-AND-SCOPE.odt" />
+    <File Path="Documentation\API_GUIDELINES\02-TENANT-IDENTITY-LIFECYCLE.md" />
+    <File Path="Documentation\API_GUIDELINES\02-TENANT-IDENTITY-LIFECYCLE.odt" />
     <File Path="Documentation\API_GUIDELINES\03-FUNCTIONAL-MODEL.md" />
     <File Path="Documentation\API_GUIDELINES\03-FUNCTIONAL-MODEL.odt" />
     <File Path="Documentation\API_GUIDELINES\04-HTTP-SECURITY-AUDIT.md" />
