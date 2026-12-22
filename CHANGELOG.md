@@ -64,7 +64,7 @@ Security improvements.
 
 ## Added
 
-- **Issue #6 — SaaS Tenant registration:** documented approved decisions 1–6 for company self-registration and KUKULCAN-assisted registration, company responsibility for supplied data, documentary evidence, incomplete dossiers, shared completion by authorized KUKULCAN personnel and the company, secure company access, and continuous read-only consultation of dossier status and observations.
+- **Issue #6 — SaaS Tenant registration:** documented approved decisions 1–7 for company self-registration and KUKULCAN-assisted registration, company responsibility for supplied data, documentary evidence, incomplete dossiers, shared completion by authorized KUKULCAN personnel and the company, secure company access, continuous read-only consultation of dossier status and observations, and product-selector eligibility requiring an Active Tenant plus an effective Tenant–Product contract including applicable grace.
 - Added the assisted-registration use case with actors, preconditions, main flow, results, invariants and incomplete/exceptional outcomes. Activation and identity requirements remain governed by Issue #5.
 
 - Work in progress.
@@ -88,8 +88,8 @@ Security improvements.
 
 ### CHANGES — M02
 
-- Updated the Functional Model Markdown and ODT companions to version 1.0.5; added the approved Issue #6 SaaS registration decisions and revised the documentation index baseline to 1.0.6.
-- Kept the Markdown and ODT revision histories and registration requirements aligned. No production code, endpoints, authentication implementation or persistence changes were made.
+- Updated the Functional Model Markdown and ODT companions to version 1.0.6; documented all seven approved Issue #6 decisions, including the independent SaaS product-selector eligibility rule; retained documentation index baseline 1.0.6.
+- Kept the Markdown and ODT revision histories, registration requirements and product-selector eligibility rules aligned. No production code, endpoints, authentication implementation or persistence changes were made.
 
 - Added Documentation/API_GUIDELINES/02-TENANT-IDENTITY-LIFECYCLE.md as the consolidated functional specification for Issue #5.
 - Added the matching extended ODT document with cover, revision history, unnumbered table of contents, document/version header and numbered content pages.
