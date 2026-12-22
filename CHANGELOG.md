@@ -64,8 +64,15 @@ Security improvements.
 
 ## Added
 
+- **Issue #6 — SaaS catalogue search matching:** defined partial matching for legal names, exact matching after jurisdiction-aware normalization for legal identifiers, and AND as the default combination of multiple criteria; OR applies only when explicitly requested.
+- Updated the Functional Model Markdown and ODT pair to version 1.0.10 to specify the default AND behavior.
+- Updated the Functional Model Markdown and ODT pair to version 1.0.9; the search remains read-only and does not resolve or merge candidate records.
+- **Issue #6 — SaaS Tenant discovery and consultation:** added separate administrative use cases for central-catalogue search by company legal name and legal identifiers, and individual Tenant consultation by immutable TenantId. Both are read-only and define actors, preconditions, main flow, invariants, empty/multiple-match outcomes, invalid input, unknown TenantId, authorization and catalogue-availability failures.
+- Updated the Functional Model Markdown and ODT pair to version 1.0.8, including matching revision history and document header. The new use cases do not define HTTP routes, DTOs, technical permissions or implementation contracts.
 - **Issue #6 — SaaS Tenant registration:** documented approved decisions 1–7 for company self-registration and KUKULCAN-assisted registration, company responsibility for supplied data, documentary evidence, incomplete dossiers, shared completion by authorized KUKULCAN personnel and the company, secure company access, continuous read-only consultation of dossier status and observations, and product-selector eligibility requiring an Active Tenant plus an effective Tenant–Product contract including applicable grace.
 - Added the assisted-registration use case with actors, preconditions, main flow, results, invariants and incomplete/exceptional outcomes. Activation and identity requirements remain governed by Issue #5.
+- Added SaaS Tenant administration use cases for identity maintenance, suspected-duplicate review, activation, suspension, reactivation, archival and legal-capacity/representation cases. Added On-Premises single-Tenant installation and local-administration procedures.
+- Added functional validation, conflict/concurrency, missing-resource, dependency-outage and recovery scenarios, while leaving HTTP status codes, response envelopes and authorization scopes to their downstream contracts.
 
 - Work in progress.
 
@@ -86,12 +93,14 @@ Security improvements.
 
 ## Changed
 
+- Updated the Functional Model to version 1.0.10 and aligned its ODT content with the Markdown source. Verified ODT package integrity, XML structure, revision metadata, new functional sections, page header and refreshed table of contents. Reviewed the complete 35-page PDF rendering visually using LibreOffice 26.8.3.1 from the Arch Linux package repositories; the cover, table of contents and all numbered content pages were checked. Temporary PDF and page images were removed after review. No production code, endpoints, authentication implementation or persistence changes were made.
+
 ### CHANGES — M02
 
-- Updated the Functional Model Markdown to version 1.0.6; documented all seven approved Issue #6 decisions, including the independent SaaS product-selector eligibility rule; retained documentation index baseline 1.0.6. The ODT companion remains pending synchronization.
-- Updated the Markdown revision history, registration requirements and product-selector eligibility rules. The ODT revision history and content still require synchronization. No production code, endpoints, authentication implementation or persistence changes were made.
+
+
 - **Decision 7 — SaaS product-selector eligibility:** a Tenant is selectable only when its general lifecycle state is `Active` and it has an effective Tenant–Product contract for the requesting product. An applicable grace period counts as effective; `PendingActivation`, `Suspended` and `Archived` are excluded regardless of contract status. Added a standalone functional section and a list-selectable-Tenants use case with positive, negative and boundary outcomes.
-- The Functional Model ODT companion remains at its previous version and is not considered synchronized or verified by this update.
+
 
 - Added Documentation/API_GUIDELINES/02-TENANT-IDENTITY-LIFECYCLE.md as the consolidated functional specification for Issue #5.
 - Added the matching extended ODT document with cover, revision history, unnumbered table of contents, document/version header and numbered content pages.

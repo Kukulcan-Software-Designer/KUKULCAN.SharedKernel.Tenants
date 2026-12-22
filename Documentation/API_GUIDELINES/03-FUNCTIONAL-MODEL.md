@@ -1,7 +1,7 @@
 # Functional Model and Lifecycle
 
-**Document version:** 1.0.6
-**Status:** Issue #4 functional decisions approved; Issue #6 SaaS registration decisions 1–7 approved; remaining functional use cases and technical contracts remain open
+**Document version:** 1.0.10
+**Status:** Issue #4 functional decisions approved; Issue #6 decisions 1–7 approved; SaaS Tenant discovery and individual consultation, Tenant administration, On-Premises procedures and validation use cases documented; technical contracts remain open
 **Last updated:** 2026-12-22
 
 ## Document revision history
@@ -15,6 +15,10 @@
 | 1.0.4 | 2026-12-21 | Corrected cancellation and future-annulment rules; clarified administrative visibility, concurrent cancellation handling and explicitly authorized territorial grace recalculation. |
 | 1.0.5 | 2026-12-22 | Added approved Issue #6 SaaS self-registration and assisted-registration decisions 1–6, including responsibility, documentary evidence, incomplete dossiers, shared completion and continuous company consultation. |
 | 1.0.6 | 2026-12-22 | Added the independent SaaS product-selector eligibility section for Issue #6 Decision 7, including the effective-contract/grace rule, lifecycle exclusions, evaluation outcomes and use-case boundaries. |
+| 1.0.7 | 2026-12-22 | Added SaaS Tenant administration use cases, local On-Premises installation and administration procedures, and functional validation, conflict and missing-resource scenarios; aligned the common use-case structure. |
+| 1.0.8 | 2026-12-22 | Added separate SaaS administrative catalogue search by legal name and legal identifiers, and individual Tenant consultation by immutable TenantId, with actors, preconditions, outcomes and failure cases. |
+| 1.0.9 | 2026-12-22 | Defined partial matching for legal names and exact matching after normalization for legal identifiers in the SaaS administrative catalogue search. |
+| 1.0.10 | 2026-12-22 | Defined AND as the default combination for multiple search criteria; OR is used only when explicitly requested. |
 
 ## Functional responsibility
 
@@ -345,7 +349,7 @@ The contract condition cannot override a disallowed Tenant lifecycle state. Like
 1. Initiate SaaS Tenant registration through company self-registration or authorized KUKULCAN-assisted registration; complete and consult assisted dossiers under the approved responsibility and access rules.
 2. Maintain a Tenant in the central SaaS catalogue.
 3. Maintain explicit Tenant–Product contracts and independent validity periods.
-4. Retrieve tenant information within an authorized product/deployment scope through the HTTP API.
+4. Search the central SaaS Tenant catalogue by legal name and legal identifiers, and consult an individual Tenant by immutable TenantId, within the applicable authorized administrative scope.
 5. Administer approved Tenant location changes and recalculate active grace periods when authorized.
 6. Apply contract lifecycle transitions only when the approved business invariants permit them.
 7. Preserve immutable historical evidence for lifecycle transitions and recalculations.
@@ -359,7 +363,6 @@ The following are not open functional decisions in Issue #4; they are implementa
 
 - Physical identifiers, keys, foreign keys, unique constraints, indexes and provider-specific representation: Issues #8 and #9.
 - Tenant identity attributes, lifecycle model outside the Tenant–Product contract rules, uniqueness and retention: Issue #5.
-- Remaining Issue #6 functional use cases beyond the approved SaaS registration decisions in this document.
 - Service-to-service authentication, trusted Product identity, authorization scopes and enforcement: Issues #10 and #11.
 - HTTP routes, DTOs, error codes, idempotency, concurrency and retry semantics: Issues #10–#12.
 - Audit storage schema, retention, integrity controls and event transport: Issue #12.
@@ -371,3 +374,415 @@ The following are not open functional decisions in Issue #4; they are implementa
 Authorized request → authenticate caller → resolve Product/Deployment boundary → authorize operation → validate business invariants → persist change → record immutable audit evidence → return versioned response.
 
 ---
+
+
+## Tenant administration functional use cases — Issue #6
+
+The following use cases consolidate the SaaS Tenant administration procedures approved in the Tenant Identity, Lifecycle and Retention specification. They do not introduce new lifecycle states, permissions, authorization scopes, endpoint names or persistence contracts.
+
+### Use case: search the central SaaS Tenant catalogue
+
+**Actors**
+- Primary: an authorized KUKULCAN administrator responsible for SaaS Tenant catalogue administration.
+
+**Preconditions**
+- The operation targets the central SaaS Tenant catalogue.
+- The administrator has an authenticated and authorized administrative context for catalogue search.
+- At least one supported search criterion is supplied: the company's legal name or a legal identifier recorded for the Tenant. Where an identifier depends on an issuing jurisdiction, that jurisdiction is part of interpreting the criterion.
+
+**Main flow**
+1. The administrator submits a catalogue search using the legal name, one or more legal identifiers, or a combination of those criteria.
+2. The service combines all supplied criteria using AND by default: every supplied criterion must match the same Tenant record. OR semantics apply only when the caller explicitly requests OR. Within each criterion, the service uses partial matching for the company legal name and exact matching after the applicable normalization for each legal identifier. Identifier interpretation and normalization remain jurisdiction-aware and follow the Tenant identity specification.
+3. The service returns the Tenant records matching the supplied criteria within the administrator's authorized catalogue scope.
+4. The administrator distinguishes a single match from multiple candidate records and may proceed to the individual Tenant consultation use case using the selected immutable TenantId.
+
+**Results and invariants**
+- Multiple supplied criteria are combined using AND by default; a Tenant is returned only if every supplied criterion matches that same record. OR semantics are permitted only when explicitly requested.
+- Legal-name criteria match partial occurrences; a full legal name may therefore return multiple candidates.
+- Legal-identifier criteria match only when the normalized submitted identifier exactly equals the normalized identifier recorded for the same applicable jurisdiction; substring or approximate identifier matches are not accepted.
+- Search is a read-only discovery operation; it does not create, modify, activate, suspend, reactivate or archive a Tenant.
+- Search does not merge candidate records or resolve a suspected duplicate. Duplicate assessment remains governed by the dedicated identity-review use case.
+- The central SaaS catalogue remains the sole authoritative source; no product-local or client-local shadow catalogue is searched as a substitute.
+- Results expose only the information permitted for the administrator's catalogue-search purpose under the approved identity-dossier access and data-minimization rules. Documentary evidence is not implicitly disclosed by a catalogue search.
+
+**Failures and exceptional outcomes**
+- If no Tenant matches, the outcome is an empty search result; no Tenant is created and no identity is inferred.
+- If multiple Tenants match, all qualifying candidates remain distinct; the service does not choose, merge or substitute one automatically.
+- If no supported criterion is supplied or a criterion is invalid for its declared jurisdiction, the search is rejected as an invalid search request without changing catalogue state.
+- If the caller lacks the required administrative authority or the central catalogue is unavailable, no search result is asserted; detailed authorization, transport and dependency-failure contracts remain assigned to their technical issues.
+
+### Use case: consult an individual SaaS Tenant by TenantId
+
+**Actors**
+- Primary: an authorized KUKULCAN administrator responsible for SaaS Tenant administration.
+
+**Preconditions**
+- The operation targets the central SaaS Tenant catalogue.
+- The administrator has an authenticated and authorized context for the requested consultation.
+- The immutable TenantId of the requested Tenant is supplied.
+
+**Main flow**
+1. The administrator requests the individual Tenant identified by TenantId.
+2. The service resolves that identifier against the central SaaS catalogue.
+3. If the Tenant exists and is within the administrator's authorized scope, the service returns its individual administrative record and the information permitted for that consultation purpose.
+4. The administrator may proceed to a separately authorized maintenance or lifecycle use case; consultation itself does not perform those operations.
+
+**Results and invariants**
+- TenantId identifies one individual Tenant and is never replaced by a legal name, tax identifier, search result or another TenantId.
+- Consultation is read-only and does not change Tenant identity, lifecycle state, contracts, administrative situations or historical evidence.
+- The returned information is limited by the approved purpose, confidentiality and data-minimization rules. Access to documentary evidence remains subject to its separate controls.
+
+**Failures and exceptional outcomes**
+- An unknown TenantId produces a missing-resource outcome. The service does not create a Tenant, infer an identity from company data or return a different Tenant.
+- An invalid TenantId produces a validation failure without changing catalogue state.
+- A caller without the required authority receives no Tenant information; exact disclosure-safe error and HTTP behavior remain assigned to the security and HTTP contracts.
+- If the central catalogue is unavailable, the service does not fabricate or serve a substitute local SaaS Tenant record.
+
+### Use case: maintain SaaS Tenant legal identity information
+
+**Actors**
+- Primary: an authorized KUKULCAN administrator responsible for Tenant identity maintenance.
+- Supporting: the Tenant's accredited legal representative or authorized contact; an authorized reviewer where the change requires review.
+
+**Preconditions**
+- The Tenant exists in the central SaaS catalogue and is identified by its immutable TenantId.
+- The caller has a verified administrative identity and the operation-specific authority required for the change.
+- Submitted information and evidence are available for the applicable jurisdiction and legal form.
+
+**Main flow**
+1. The administrator retrieves the Tenant identity dossier within the authorized scope.
+2. The administrator identifies the requested change and applicable jurisdictional validation rules.
+3. Submitted values are validated syntactically and semantically. Original official values and normalized comparison values are preserved separately where applicable.
+4. The administrator checks coherence among jurisdiction, legal form, identifiers, registry records, representation and documentary evidence.
+5. The change is accepted only when required evidence and review conditions are satisfied.
+6. The service records a new version with previous/new values, provenance, supporting evidence, responsible actor, UTC timestamp and applicable effective period.
+7. A material change or discrepancy opens the relevant administrative review; any restriction is limited to the affected operations and documented scope.
+
+**Results and invariants**
+- TenantId remains unchanged.
+- Previous values and provenance remain reconstructable; corrections never overwrite historical records.
+- A legal-name, address, legal-form, tax/registry-identifier or representative change does not by itself create a new Tenant or change its lifecycle state.
+- Complementary-data changes do not require legal review unless they reveal a material discrepancy.
+
+**Failures and exceptional outcomes**
+- Missing, illegible, contradictory or unverifiable mandatory evidence leaves the request pending information or review.
+- Invalid or incoherent values are marked for correction or review; they do not automatically change Tenant lifecycle state.
+- Suspected succession, merger, division, transformation or extinction follows the applicable specific administrative case. Identity, contracts, users, permissions and data are not transferred automatically.
+- An unknown TenantId produces a missing-resource outcome without creating or changing a record.
+
+### Use case: review and resolve a suspected duplicate Tenant identity
+
+**Actors**
+- Primary: an authorized KUKULCAN identity-review administrator.
+- Supporting: the Tenant's accredited representative or authorized contact when clarification or evidence is required.
+
+**Preconditions**
+- A possible duplicate has been detected using jurisdiction-aware legal identifiers and their issuing jurisdiction.
+- Candidate Tenant records and evidence are available within the reviewer's authorized scope.
+
+**Main flow**
+1. The service or administrator records the possible match and opens or associates an IdentityDuplicateReview administrative situation.
+2. The reviewer compares official identifiers, original and normalized values, issuing jurisdictions and documentary evidence.
+3. The reviewer requests clarification or additional evidence when necessary.
+4. The reviewer records whether the records represent the same legal identity, distinct identities or an unresolved case.
+5. The reviewer documents the legal/factual basis, evidence, actor, UTC timestamp and outcome.
+6. Any resulting correction or continuity action follows its own approved procedure and preserves both records' histories.
+
+**Results and invariants**
+- A suspected match creates an alert or administrative review; it never triggers automatic merge, deletion, reassignment or transfer.
+- Resolution is explicit and preserves original identities, evidence, decisions and historical relationships.
+- Contracts, users, permissions and business data are not transferred automatically.
+
+**Failures and exceptional outcomes**
+- Inconclusive evidence leaves the review unresolved and retains applicable scoped restrictions, if any.
+- A missing candidate Tenant is treated as a missing resource; no substitute identity is created.
+- Concurrent review or correction cannot overwrite a newer decision; the stale operation must be re-evaluated.
+- Exact conflict response and HTTP representation remain governed by the downstream HTTP contract.
+
+### Use case: review, authorize and execute SaaS Tenant activation
+
+**Actors**
+- Requester: a verified KUKULCAN administrator with Tenants.Activation.Request.
+- Reviewer: a verified KUKULCAN administrator with Tenants.Activation.Review.
+- Authorizer: a verified KUKULCAN administrator with Tenants.Activation.Authorize, distinct from the requester.
+- Executor: the central Tenants service.
+- Information provider: the Tenant or its accredited representative when additional information is required.
+
+**Preconditions**
+- The Tenant exists in the central SaaS catalogue in PendingActivation.
+- The dossier contains the legally applicable identity, tax/registry, representation and administrative-contact information and evidence.
+- The requester is authorized; requester, reviewer and authorizer responsibilities remain separated.
+
+**Main flow**
+1. The requester submits the activation request and available dossier.
+2. The service records provenance, contributor and UTC timestamp for each supplied item.
+3. Missing mandatory information leaves the request in PendingInformation; otherwise it advances to PendingReview.
+4. The reviewer checks legal identity, legal/tax consistency, existence/registration, representation and current authority, possible duplicates, administrative/legal blockers, completeness, validity and evidence sufficiency.
+5. Missing or unclear information returns the request to PendingInformation; satisfactory review advances it to PendingAuthorization. The reviewer records checks, evidence and result.
+6. The authorizer independently rechecks the review, evidence, Tenant state, pending archival, blockers, incompatible situations and current representation authority.
+7. The authorizer approves or rejects the exact Tenant/request. Approval sets the request to Authorized but does not activate the Tenant.
+8. Immediately before commit, the service revalidates the source state and all execution conditions.
+9. The service atomically changes PendingActivation to Active, records the transition and sets the request to Executed.
+
+**Results and invariants**
+- The activation event references the request, review and authorization.
+- Activation does not create a Tenant–Product contract, product permission, user or business relationship.
+- Activation and product contracting remain independent.
+- A committed activation is not rolled back because a later notification or dependent effect fails; that effect is reconciled idempotently.
+
+**Failures and exceptional outcomes**
+- Missing mandatory information/evidence leaves the request in PendingInformation.
+- Rejection, withdrawal or NotExecutable does not change Tenant lifecycle state.
+- A requester cannot authorize their own request.
+- Pending archival, unresolved blockers, incompatible administrative situations or changed source state prevent execution.
+- Failure before commit leaves the Tenant in PendingActivation; failure after commit preserves activation and records the dependent effect for reconciliation.
+- A repeated operation identifier must not create a second transition or duplicate effects.
+
+### Use case: suspend a SaaS Tenant
+
+**Actors**
+- Requester: an authorized KUKULCAN administrator.
+- Reviewer/authorizer: a different verified KUKULCAN administrator with the operation-specific authorization permission.
+- Executor: the central Tenants service.
+- For critical isolation incidents only: the approved automatic response process.
+
+**Preconditions**
+- Ordinary suspension: the Tenant exists in the central catalogue and is Active.
+- A reason, evidence and one approved principal cause are available: CONTRACT_BREACH, NON_PAYMENT, FRAUD, SECURITY_RISK, LEGAL_REQUIREMENT, REGULATORY_BREACH or OTHER. OTHER requires an explanatory description.
+- Automatic suspension: a critical cross-Tenant isolation incident exists and the originating Tenant is identified unambiguously.
+
+**Main flow**
+1. For ordinary suspension, the requester submits a documented request identifying Tenant, cause, reason and evidence.
+2. A distinct authorized administrator reviews and expressly authorizes it.
+3. Immediately before execution, the service revalidates current Tenant state and blockers.
+4. The service atomically changes Active to Suspended and records actor/process, incident or request, evidence, cause and UTC timestamp.
+5. Active Tenant–Product contracts are administratively cancelled under their independent rules; records and history are retained.
+6. Incompatible ordinary pending requests are resolved or closed as NotExecutable; a pending archival request remains subject to its independent review.
+
+**Results and invariants**
+- Suspension does not delete the Tenant, users, historical relationships, obligations or evidence.
+- Suspension and dependent contract effects are auditable and idempotently reconcilable.
+- Automatic suspension is limited to the approved critical-isolation condition.
+
+**Failures and exceptional outcomes**
+- Ordinary suspension is invalid unless the current state is Active.
+- The requester cannot authorize their own request.
+- An unattributed systemic incident, or an incident whose originating Tenant cannot be identified reliably, must not automatically suspend a Tenant.
+- A stale or concurrent request cannot apply against an obsolete Tenant state.
+- A committed suspension is not silently reversed if a dependent contract effect fails; the incomplete effect is reconciled.
+
+### Use case: reactivate a suspended SaaS Tenant
+
+**Actors**
+- Requester: the Tenant through an accredited legal representative, or an authorized KUKULCAN administrator.
+- Reviewer and authorizer: verified KUKULCAN administrators with applicable authority, distinct from the requester.
+- Executor: the central Tenants service.
+
+**Preconditions**
+- The Tenant exists and is Suspended.
+- The request identifies the Tenant and the specific suspension being addressed.
+- The original suspension cause has been resolved and supporting evidence is available.
+
+**Main flow**
+1. The requester submits a reactivation request and evidence addressing the original suspension.
+2. KUKULCAN reviews resolution of the original cause, legal/administrative blockers, critical incidents and required security/isolation verification.
+3. If suspension followed an automatic critical-isolation incident, the investigation must be complete, remediation evidenced and isolation/security controls verified.
+4. A distinct authorized administrator expressly authorizes reactivation.
+5. Immediately before commit, the service revalidates Tenant state and all required conditions.
+6. The service atomically changes Suspended to Active and records request, review, authorization, evidence and historical event.
+
+**Results and invariants**
+- Reactivation restores the general Tenant lifecycle state only.
+- It does not automatically restore cancelled contracts, grace periods or prior product entitlements; each contract is evaluated under its own rules.
+
+**Failures and exceptional outcomes**
+- A Tenant not in Suspended cannot be reactivated through this procedure.
+- An unresolved original cause, pending critical incident, legal/administrative blocker or incomplete security verification prevents authorization.
+- A new incident or blocker detected before execution makes the request non-executable.
+- A concurrent transition or stale source state is rejected without a partial lifecycle change.
+
+### Use case: archive a SaaS Tenant
+
+**Actors**
+- Requester: the Tenant through an accredited legal representative, or an authorized KUKULCAN administrator.
+- Reviewer: a verified KUKULCAN administrator.
+- Authorizer: a verified KUKULCAN administrator distinct from the requester.
+- Executor: the central Tenants service.
+
+**Preconditions**
+- The Tenant exists in the central catalogue and is PendingActivation, Active or Suspended.
+- The request identifies the Tenant, reason and supporting authority.
+- The reviewer can inspect contracts, obligations, open procedures, legal circumstances, in-flight operations, investigations and suspension incidents.
+
+**Main flow**
+1. The requester submits the archival request with reason and supporting authority.
+2. The reviewer examines obligations, contracts, pending lifecycle requests, legal restrictions, investigations, in-flight operations and relevant incidents.
+3. Conflicting activation, reactivation or suspension requests are expressly resolved.
+4. A distinct authorized administrator expressly approves archival.
+5. Immediately before execution, the service revalidates source state, authorization, blockers, Legal Holds and incompatible operations.
+6. The service atomically changes the Tenant to Archived and records related request/review/authorization and incident references.
+7. Active and future Tenant–Product contracts are irrevocably cancelled under approved contract rules; histories and outstanding obligations remain.
+
+**Results and invariants**
+- Archived is terminal and irreversible; no transition out of it is permitted.
+- TenantId, legal identity history, users, historical relationships, obligations, audit records and legally retained evidence are not deleted.
+- Outstanding financial obligations alone do not prevent archival unless an express legal or administrative prohibition applies.
+- Archival does not itself perform data disposition; retention and Legal Hold rules remain applicable.
+
+**Failures and exceptional outcomes**
+- Archival from Archived is not available.
+- A Legal Hold, express legal/administrative prohibition, invalid authorization or unresolved incompatible operation blocks execution within its applicable scope.
+- A Tenant suspended after a critical-isolation incident may be archived without reactivation only after the related investigation and impediments have been reviewed.
+- A stale source state or concurrent transition prevents commit; no partial archival is reported.
+
+### Use case: manage a SaaS Tenant legal-capacity or representation case
+
+**Actors**
+- Primary: an authorized KUKULCAN administrator responsible for the administrative case.
+- Supporting: the Tenant's accredited representative, competent official sources and authorized legal/identity reviewers.
+
+**Preconditions**
+- A material event or discrepancy suggests dissolution, liquidation, insolvency, extinction, loss of authorization, legal succession or loss/modification of legal capacity.
+- The Tenant and triggering evidence can be identified.
+
+**Main flow**
+1. The administrator opens a specific administrative case and records trigger, scope, owner, evidence and status.
+2. The administrator verifies the legal situation using relevant official sources and legally valid documentation.
+3. The case distinguishes legal situations with different effects; it does not presume dissolution, liquidation, extinction and succession are equivalent.
+4. The administrator identifies the person legally entitled to represent the entity and records authority, scope and validity.
+5. If no valid representative is evidenced, the case records LegalRepresentationPending.
+6. The responsible reviewer records legal basis, evidence, actors, UTC timestamps, outcome and effects on identity history and affected operations.
+7. If legally evidenced extinction justifies archival, a separate archival request, review, authorization and execution is initiated.
+
+**Results and invariants**
+- The administrative case is independent of Tenant lifecycle state and does not itself activate, suspend or archive the Tenant.
+- Restrictions are limited to operations affected by the unresolved legal or representation issue and are recorded with basis and scope.
+- Existing contractual, financial and legal obligations remain preserved.
+- Legal succession or transformation does not silently transfer TenantId, contracts, users, permissions or data.
+
+**Failures and exceptional outcomes**
+- Unavailable external sources are recorded as unavailable, not as proof of falsity or extinction.
+- Insufficient or contradictory evidence leaves the case unresolved and may block only affected operations.
+- A suspected legal event does not trigger an automatic lifecycle transition.
+- A missing Tenant or case identifier produces a missing-resource outcome without creating a replacement case.
+
+## On-Premises initial configuration and local administration
+
+On-Premises uses a single installation-bound Tenant identity. This procedure is independent of the central SaaS catalogue and does not apply SaaS lifecycle states or central administrative situations.
+
+### Use case: configure the single Tenant during On-Premises installation
+
+**Actors**
+- Primary: the customer or its authorized installation administrator.
+- Supporting: the KUKULCAN product installation process.
+
+**Preconditions**
+- The installation is explicitly configured for On-Premises mode.
+- The installation administrator is authorized to provide company identity information required for the local installation.
+- Local persistence and protected configuration mechanisms required by the product are available.
+
+**Main flow**
+1. The installer establishes deployment mode as On-Premises; it does not infer or automatically switch the mode.
+2. The installation administrator provides the company identity information required to identify the local Tenant.
+3. The installation validates the information for completeness and consistency under applicable product installation rules.
+4. The installation generates a GUID/UUID TenantId for this installation.
+5. The installation stores and protects the Tenant identity in the local installation authority.
+6. The installation verifies that exactly one Tenant is configured and that login input cannot select or override it.
+7. The application resolves Tenant context from protected local configuration.
+
+**Results and invariants**
+- Exactly one Tenant exists for the On-Premises installation.
+- TenantId is permanent, immutable, installation-specific and never reused or transferred.
+- Local identity is independent from any SaaS Tenant for the same company and from identities in other On-Premises installations.
+- Resolution and administration remain local; ordinary operation requires neither Internet access nor the central Tenants service.
+- Login does not present a Tenant selector.
+
+**Failures and exceptional outcomes**
+- Installation must not complete with zero or more than one configured Tenant.
+- Invalid or incomplete identity input prevents successful completion until corrected.
+- A TenantId collision or failure to persist/protect the generated identity prevents installation completion; no central SaaS identity is substituted.
+- If local identity cannot be resolved or validated after installation, the application fails safely rather than accepting a TenantId from login input.
+- Exact installer screens, local storage technology, cryptographic protection and recovery remain technical/operational contracts.
+
+### Use case: consult and administer the local On-Premises Tenant
+
+**Actors**
+- Primary: an authorized customer-side On-Premises administrator.
+- Supporting: the local application and protected installation configuration.
+
+**Preconditions**
+- The installation is explicitly in On-Premises mode.
+- Exactly one local Tenant is configured and its identity can be resolved.
+- The administrator is authenticated and authorized under the product's local administration/security contracts.
+
+**Main flow**
+1. The administrator opens the local Tenant administration view.
+2. The application resolves the Tenant from protected local configuration; the administrator does not choose a Tenant from a catalogue.
+3. The application displays locally stored identity/configuration information within the administrator's authorized scope.
+4. The administrator submits an allowed correction or update to local Tenant information.
+5. The application validates the change and records previous/new values, responsible actor, UTC timestamp and supporting evidence where applicable.
+6. The local configuration is updated without changing TenantId.
+7. Subsequent application operations continue resolving the same single local Tenant.
+
+**Results and invariants**
+- Local administration does not call central SaaS Tenants and does not require Internet access.
+- The installation continues to have exactly one Tenant.
+- TenantId cannot be changed, reassigned or selected through login.
+- SaaS lifecycle states, central activation/suspension/reactivation/archival, Tenant–Product contracts and central administrative situations do not govern this local identity.
+- Local administration does not create a SaaS Tenant or synchronize/merge identities with the central catalogue.
+
+**Failures and exceptional outcomes**
+- Missing, corrupt or ambiguous local Tenant configuration causes safe failure; the application does not infer a replacement identity.
+- An unauthorized administrator cannot read or modify protected Tenant configuration.
+- An invalid update is rejected without partially changing local identity.
+- A failed write preserves the last valid configuration and reports that the requested change was not completed.
+- Exact local administrator roles, authorization scopes, storage protection, backup and recovery remain technical contracts of the On-Premises host.
+
+## Functional validation, conflict and missing-resource scenarios
+
+These scenarios define functional outcomes and invariants. They do not assign HTTP status codes, response-envelope fields or public error-message keys; those remain governed by downstream HTTP and error contracts.
+
+### Validation failures
+
+- **Missing mandatory information:** the affected registration or administrative request remains in PendingInformation; it cannot advance to authorization or execution while a mandatory requirement remains unresolved.
+- **Invalid jurisdictional value:** reject or return the affected field for correction using versioned rules applicable to country, jurisdiction and legal form. Preserve the submitted value and provenance where it forms part of dossier history.
+- **Contradictory identity data:** mark the discrepancy for correction or administrative review. Do not silently normalize away the conflict or change Tenant lifecycle state.
+- **Insufficient, illegible or unverifiable evidence:** keep the affected request pending information; identify each missing or unresolved requirement individually.
+- **Legally inapplicable field:** record it as not applicable with a documented jurisdictional reason; do not require data that does not legally exist for the entity.
+- **Invalid actor or insufficient authority:** do not execute the operation. Record the security/authorization outcome according to the applicable audit contract; do not change Tenant state.
+- **Invalid operation for deployment mode:** reject a central SaaS lifecycle operation when addressed to an On-Premises identity, and reject local-only resolution assumptions when the installation is SaaS. Do not switch deployment mode automatically.
+
+### Conflicts and concurrency
+
+- **Duplicate Tenant identity:** a possible match produces an alert or IdentityDuplicateReview; it does not automatically merge, delete, reassign or transfer records.
+- **Duplicate open request:** at most one open request of the same operation type may exist for a Tenant. A concurrent duplicate submission must not create a second open request.
+- **Invalid lifecycle transition:** reject transitions outside the approved matrix, including activation outside PendingActivation, suspension outside Active, reactivation outside Suspended and any transition out of Archived.
+- **Stale source state:** revalidate Tenant state, authorization and blockers immediately before commit. If another operation changed the source state, reject the stale operation without a partial transition.
+- **Concurrent authorization or execution:** request, review and authorization remain separate; the requester cannot authorize their own request. Authorization is bound to the exact Tenant and request and cannot be reused or executed more than once.
+- **Overlapping Tenant–Product periods:** reject a contract creation or duration change that would overlap another period for the same Tenant–Product pair; preserve original dates and duration.
+- **Repeated operation identifier:** return the recorded outcome or reconcile the existing operation without duplicate transitions, contract effects or audit events.
+- **Conflicting pending lifecycle requests:** explicitly resolve or close incompatible requests under the applicable procedure; an unrelated request must not silently change Tenant state.
+
+### Missing resources
+
+- **Unknown TenantId:** return a missing-Tenant outcome. Do not create a Tenant, infer an identity from company data or substitute another Tenant.
+- **Unknown request identifier:** return a missing-request outcome. Do not execute, authorize, withdraw or modify a different request as fallback.
+- **Unknown contract or period identifier:** return a missing-contract/period outcome. Do not create, cancel or modify another period implicitly.
+- **Unknown location or territorial code:** reject the requested location change when country/territory and its relationship cannot be verified in the supported current or historical catalogue.
+- **Unknown evidence reference:** keep the affected requirement unresolved; do not treat an absent document or registry reference as satisfactory evidence.
+- **Resource outside caller scope:** do not disclose or modify it. The distinction between missing and forbidden responses is a security/API contract and must be specified there without weakening Tenant isolation.
+
+### Dependency and recovery outcomes
+
+- **Central SaaS Tenants unavailable before host startup:** the SaaS host must not complete startup or enable the application and must display the approved service-unavailable screen.
+- **Central SaaS Tenants unavailable after startup:** operations requiring authoritative Tenant resolution or validation fail safely. A consumer must not create a substitute identity or treat stale cache as authoritative authorization.
+- **Unrelated operation during outage:** it may continue only when Tenant isolation, security and consistency remain intact and its operation contract explicitly permits it.
+- **Recovery after outage:** dependent operations revalidate against the central authority; incomplete effects are reconciled idempotently without inventing a lifecycle transition.
+- **On-Premises operation during central outage:** local Tenant resolution and administration continue without contacting the central service or requiring Internet access.
+
+### Common response and implementation boundary
+
+- Every rejected or incomplete operation leaves the affected Tenant, contract and request consistent with approved invariants; no partial success is reported.
+- Every committed state transition and administrative decision retains its required historical/audit evidence.
+- Functional outcomes are independent from transport mapping. Exact HTTP status codes, error codes, response schema, localization keys, correlation behavior, retry policy and information-disclosure rules remain assigned to HTTP/security/audit contracts.
+- These use cases describe approved or directly derived functional behavior. They do not claim that endpoints, authentication, persistence, installation tooling or runtime enforcement have been implemented.

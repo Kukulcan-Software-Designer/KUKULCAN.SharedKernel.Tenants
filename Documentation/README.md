@@ -1,6 +1,6 @@
 # Documentation index — KUKULCAN.SharedKernel.Tenants
 
-**Documentation baseline:** 1.0.6
+**Documentation baseline:** 1.0.9
 **Last updated:** 2026-12-22
 **Author:** Juan Manuel Pardo García (jpardokukulcan)
 
@@ -22,11 +22,11 @@ Markdown files are concise, reviewable project references. Their ODT companions 
 - Initial document version: 1.0.0.
 - Current architecture document version: 1.0.4.
 - Current Tenant Identity, Lifecycle and Retention document version: 1.0.5.
-- Current Functional Model version: 1.0.6; other API Guidelines and topic-document versions remain 1.0.1.
+- Current Functional Model version: 1.0.10; other API Guidelines and topic-document versions remain at their individually recorded versions.
 - Revision author: Juan Manuel Pardo García (jpardokukulcan).
 - Revision date: 2026-12-22.
-- Issue #4 approved Product–Tenant subscriptions, deployment cardinalities, the complete contract lifecycle, location-change governance, territorial calendars, audit rules and On-Premises update entitlement. Functional Model version 1.0.4 incorporated the subsequently approved cancellation, future-period annulment and territorial recalculation clarifications. Version 1.0.5 adds the six approved Issue #6 SaaS registration decisions; version 1.0.6 adds the independent product-selector eligibility rule approved as Decision 7.
-- The Functional Model Markdown is version 1.0.6 and records the seven approved Issue #6 decisions. Its ODT companion still requires synchronization to version 1.0.6 before this documentation pair is considered complete. Keep each Markdown and ODT pair aligned; update both version numbers and change-history tables together.
+- Issue #4 approved Product–Tenant subscriptions, deployment cardinalities, the complete contract lifecycle, location-change governance, territorial calendars, audit rules and On-Premises update entitlement. Functional Model version 1.0.4 incorporated the subsequently approved cancellation, future-period annulment and territorial recalculation clarifications. Version 1.0.5 adds the six approved Issue #6 SaaS registration decisions; version 1.0.6 adds the independent product-selector eligibility rule approved as Decision 7; version 1.0.7 adds Tenant administration use cases, On-Premises initial configuration/local administration, and functional validation, conflict and missing-resource scenarios. Version 1.0.8 adds administrative SaaS catalogue search by legal name and legal identifiers, and individual Tenant consultation by TenantId; version 1.0.9 defines partial legal-name matching and exact jurisdiction-aware normalized legal-identifier matching; version 1.0.10 makes AND the default for multiple criteria and permits OR only when explicitly requested.
+- The Functional Model Markdown and ODT content are aligned at version 1.0.10. The ODT was opened and processed with LibreOffice 26.8.3.1 from the Arch Linux package repositories. Its page header and revision history show version 1.0.10, and its refreshed table of contents includes page references for all new sections. The complete 35-page PDF rendering was visually reviewed, including the cover, table of contents and all numbered content pages; the temporary PDF and page images were removed after review. Keep each Markdown and ODT pair aligned; update both version numbers and change-history tables together.
 - Approved decisions and issue acceptance criteria take precedence over explanatory summaries.
 - Planned or pending behavior must never be described as implemented.
 - Repository execution order and status are maintained in [ROADMAP.md](../ROADMAP.md).
