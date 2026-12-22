@@ -90,6 +90,7 @@ Security improvements.
 
 - Updated the Functional Model Markdown and ODT companions to version 1.0.6; documented all seven approved Issue #6 decisions, including the independent SaaS product-selector eligibility rule; retained documentation index baseline 1.0.6.
 - Kept the Markdown and ODT revision histories, registration requirements and product-selector eligibility rules aligned. No production code, endpoints, authentication implementation or persistence changes were made.
+- **Decision 7 — SaaS product-selector eligibility:** a Tenant is selectable only when its general lifecycle state is `Active` and it has an effective Tenant–Product contract for the requesting product. An applicable grace period counts as effective; `PendingActivation`, `Suspended` and `Archived` are excluded regardless of contract status. Added a standalone functional section and a list-selectable-Tenants use case with positive, negative and boundary outcomes.
 
 - Added Documentation/API_GUIDELINES/02-TENANT-IDENTITY-LIFECYCLE.md as the consolidated functional specification for Issue #5.
 - Added the matching extended ODT document with cover, revision history, unnumbered table of contents, document/version header and numbered content pages.
