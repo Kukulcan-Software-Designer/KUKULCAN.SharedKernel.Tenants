@@ -26,7 +26,7 @@ Markdown files are concise, reviewable project references. Their ODT companions 
 - Revision author: Juan Manuel Pardo García (jpardokukulcan).
 - Revision date: 2026-12-22.
 - Issue #4 approved Product–Tenant subscriptions, deployment cardinalities, the complete contract lifecycle, location-change governance, territorial calendars, audit rules and On-Premises update entitlement. Functional Model version 1.0.4 incorporated the subsequently approved cancellation, future-period annulment and territorial recalculation clarifications. Version 1.0.5 adds the six approved Issue #6 SaaS registration decisions; version 1.0.6 adds the independent product-selector eligibility rule approved as Decision 7.
-- The Functional Model is version 1.0.6 in both Markdown and ODT; its revision history records the seven approved Issue #6 decisions. Keep each Markdown and ODT pair aligned; update both version numbers and change-history tables together.
+- The Functional Model Markdown is version 1.0.6 and records the seven approved Issue #6 decisions. Its ODT companion still requires synchronization to version 1.0.6 before this documentation pair is considered complete. Keep each Markdown and ODT pair aligned; update both version numbers and change-history tables together.
 - Approved decisions and issue acceptance criteria take precedence over explanatory summaries.
 - Planned or pending behavior must never be described as implemented.
 - Repository execution order and status are maintained in [ROADMAP.md](../ROADMAP.md).
