@@ -1,8 +1,20 @@
 # Functional Model and Lifecycle
 
-**Document version:** 1.0.4
-**Status:** Issue #4 functional decisions approved; detailed technical contracts remain assigned to downstream issues
-**Last updated:** 2026-12-21
+**Document version:** 1.0.5
+**Status:** Issue #4 functional decisions approved; Issue #6 SaaS registration decisions 1–7 approved; remaining functional use cases and technical contracts remain open
+**Last updated:** 2026-12-22
+
+## Document revision history
+
+| Version | Date | Description |
+|---|---|---|
+| 1.0.0 | 2026-12-21 | Initial functional-model document. |
+| 1.0.1 | 2026-12-21 | Added approved Product–Deployment–Tenant relationships and SaaS/On-Premises deployment rules. |
+| 1.0.2 | 2026-12-21 | Added Tenant–Product contract lifecycle and natural expiry/grace rules. |
+| 1.0.3 | 2026-12-21 | Added cancellation, future-period and territorial-calendar clarifications. |
+| 1.0.4 | 2026-12-21 | Corrected cancellation and future-annulment rules; clarified administrative visibility, concurrent cancellation handling and explicitly authorized territorial grace recalculation. |
+| 1.0.5 | 2026-12-22 | Added approved Issue #6 SaaS self-registration and assisted-registration decisions 1–6, including responsibility, documentary evidence, incomplete dossiers, shared completion and continuous company consultation. |
+| 1.0.6 | 2026-12-22 | Added approved Issue #6 Decision 7: product-selector eligibility requires an Active Tenant and an effective Tenant–Product contract, including applicable grace. |
 
 ## Functional responsibility
 
@@ -24,7 +36,8 @@ The service owns the central SaaS company catalogue and the Tenant–Product con
 
 - KUKULCAN operates one central Tenants service and one authoritative SaaS catalogue of companies. A Tenant represents a company, not a product-specific copy.
 - A company may contract one or several KUKULCAN applications.
-- An explicit Tenant–Product subscription/contract determines whether the company is available in that product. Each product's tenant selector shows only companies that have contracted that product.
+- An explicit Tenant–Product subscription/contract determines whether the company is commercially eligible for that product. Each product's tenant selector shows only companies that have contracted that product and whose general Tenant lifecycle state also permits selection.
+- **Issue #6, Decision 7 — selector eligibility:** a Tenant is selectable for a product only when its general lifecycle state is `Active` AND it has an effective Tenant–Product contract for that product. An applicable contract grace period counts as effective for selector visibility. `PendingActivation`, `Suspended` and `Archived` Tenants are excluded even if a current contract or grace period exists. Both conditions are mandatory; neither substitutes for the other.
 - A company contracting multiple products appears in each corresponding product selector. Product-specific catalogues are prohibited.
 - Product consumers must be identified through trusted service-to-service authentication; a product name or identifier supplied by an untrusted client is insufficient. Detailed security and HTTP behavior remains assigned to Issues #10 and #11.
 - A future scheduled subscription does not make the Tenant visible in the product selector before its effective start date. During an applicable grace period the Tenant remains visible; after grace expires and access is blocked, it is removed from the selector.
@@ -178,15 +191,104 @@ The reverse cardinality from an On-Premises Tenant to its installations is not c
 | Contract transition/audit record | Immutable evidence of a state transition or lifecycle operation | Required fields and events approved; technical schema/retention pending |
 | Territorial calendar | Official working-day calendar determined by Tenant location | Functional rules approved; data source and update operations pending |
 
+## SaaS tenant registration and assisted registration — Issue #6
+
+This section records the approved Issue #6 decisions for initiating and completing a SaaS Tenant registration dossier. It does not replace the identity, evidence, verification or activation requirements in the companion Tenant Identity, Lifecycle and Retention specification.
+
+### Registration channels
+
+- A company may initiate its own registration (self-registration).
+- An authorized KUKULCAN administrator or agent may initiate registration on behalf of the company (assisted registration).
+- These channels determine who may initiate the dossier only. Initiation does not activate the Tenant, authorize product operation or create a Tenant–Product contract.
+- Both channels remain subject to the same legal-identity, documentary-evidence, verification and activation requirements approved in Issue #5.
+- This registration model applies to the central SaaS catalogue. On-Premises continues to use its separately approved single-Tenant installation procedure.
+
+### Use case: initiate company self-registration
+
+**Actor**
+- The company initiating its own registration.
+
+**Preconditions**
+- The operation concerns the central SaaS catalogue.
+- The company is initiating its own registration rather than acting through a KUKULCAN-assisted registration.
+
+**Main flow**
+1. The company initiates its registration in the central SaaS catalogue.
+2. The registration proceeds under the same legal-identity, documentary-evidence, verification and activation requirements approved in Issue #5.
+3. Any activation request, review and decision follows the Issue #5 procedure; initiation itself does not activate the Tenant.
+
+**Result and invariant**
+- A company can initiate its own SaaS registration. The initiation channel does not relax identity, evidence or activation requirements and does not create a product contract.
+
+**Failure and pending outcome**
+- Missing mandatory identity information or evidence is handled under the pending-information and activation-blocker rules in Issue #5. This Issue #6 decision does not define additional self-registration error or recovery semantics.
+
+### Assisted registration: responsibility and evidence
+
+- The contracting company is responsible for providing the legal-identity data and for the truthfulness and accuracy of the information it supplies.
+- KUKULCAN's authorized administrator or agent enters the information into the registration dossier on the company's behalf. Data entry by KUKULCAN does not transfer responsibility for the content.
+- Documentary evidence supplied by the company is the basis for supporting the declared legal-identity information and its veracity.
+- A separate express confirmation or declaration by the representative is not an additional requirement under this decision. This does not waive the documentary evidence or legal-representation evidence required by Issue #5.
+- KUKULCAN may initiate the dossier before all required information and documents are available. The dossier remains pending completion/information while required items are missing.
+- Initiating an incomplete dossier does not activate the Tenant or authorize it to operate. The activation procedure and its blockers remain governed by Issue #5.
+
+### Completing and consulting an assisted dossier
+
+- An assisted dossier may be completed by either an authorized KUKULCAN administrator or agent, acting within their assigned responsibilities, or the contracting company, through a secure mechanism that grants access to its dossier.
+- The company supplies the information and documentary evidence for which it is responsible. KUKULCAN personnel enter or update information within their authorized responsibilities and perform the applicable review.
+- The company may consult the dossier's status and observations throughout the process, including while KUKULCAN is reviewing the dossier. Consultation is not conditional on a request for further information.
+- Company access is read-only for status and observations: it does not grant authority to alter review observations, review outcomes or activation decisions.
+- The secure access mechanism, identity proofing, authorization scopes, communication channels and technical access controls remain implementation/security contracts for the relevant downstream issues. This functional decision does not prescribe a particular technology.
+
+### Use case: initiate and complete assisted SaaS registration
+
+**Actors**
+- Primary initiator: an authorized KUKULCAN administrator or agent.
+- Information and evidence provider: the contracting company.
+- Additional participant: an authorized KUKULCAN administrator or agent who completes or reviews the dossier.
+- The contracting company also acts as a read-only dossier consulter through the secure access mechanism.
+
+**Preconditions**
+- The operation concerns the central SaaS catalogue.
+- The KUKULCAN initiator is an authorized administrator or agent.
+- The company to which the dossier relates can be identified sufficiently to start the registration process; detailed identity and duplicate validation follow Issue #5.
+- A secure company access mechanism is available before the company is granted access to the dossier. Its technical design is not specified here.
+
+**Main flow**
+1. An authorized KUKULCAN administrator or agent initiates a registration dossier on behalf of the company.
+2. KUKULCAN enters the company information available at initiation.
+3. The dossier records which required information or documentary evidence remains outstanding; the dossier stays pending completion/information while required items are missing.
+4. The company accesses the dossier securely, consults its status and observations, and supplies the information and documentary evidence for which it is responsible.
+5. An authorized KUKULCAN administrator or agent may also complete or update the dossier within their responsibilities.
+6. The company can continue consulting the status and observations while KUKULCAN reviews the dossier.
+7. Once the dossier is complete, the applicable identity review and activation procedure proceeds under Issue #5. Completion alone does not activate the Tenant.
+
+**Results and invariants**
+- The dossier preserves the distinction between the company's responsibility for the truthfulness of its supplied data and KUKULCAN's responsibility for entering information it receives.
+- Documentary evidence supports the declared legal identity; no separate express confirmation is added by this decision.
+- Both parties can contribute within their respective responsibilities, while company consultation remains available throughout the process.
+- The Tenant lifecycle and activation outcome are not changed merely by dossier initiation, completion or consultation.
+
+**Incomplete and exceptional outcomes**
+- If required data or evidence is missing, the dossier remains pending completion/information and cannot be treated as an activation-ready dossier.
+- If the company cannot access the dossier securely, company access and submission cannot proceed through that mechanism; the technical recovery and support behavior remain to be specified.
+- If identity, evidence, representation, duplicate or other activation requirements are not satisfied, the applicable Issue #5 review and activation blockers govern the outcome.
+- Detailed duplicate-resolution, rejection, withdrawal, notification, concurrency, retry and error semantics are not newly defined by these Issue #6 decisions and must not be inferred.
+
+### Decision boundary
+
+The six approved decisions in this section define the registration channels, responsibility for assisted data entry, documentary basis, permission to begin with an incomplete dossier, shared completion responsibilities and continuous company consultation. They do not define endpoint contracts, credential issuance, authentication protocols, role/permission names, evidence file formats, retention periods, review SLAs or implementation status.
+
 ## Expected functional capabilities
 
-1. Register and maintain a Tenant in the central SaaS catalogue.
-2. Maintain explicit Tenant–Product contracts and independent validity periods.
-3. Retrieve tenant information within an authorized product/deployment scope through the HTTP API.
-4. Administer approved Tenant location changes and recalculate active grace periods when authorized.
-5. Apply contract lifecycle transitions only when the approved business invariants permit them.
-6. Preserve immutable historical evidence for lifecycle transitions and recalculations.
-7. Resolve and administer the single configured Tenant locally in On-Premises mode.
+1. Initiate SaaS Tenant registration through company self-registration or authorized KUKULCAN-assisted registration; complete and consult assisted dossiers under the approved responsibility and access rules.
+2. Maintain a Tenant in the central SaaS catalogue.
+3. Maintain explicit Tenant–Product contracts and independent validity periods.
+4. Retrieve tenant information within an authorized product/deployment scope through the HTTP API.
+5. Administer approved Tenant location changes and recalculate active grace periods when authorized.
+6. Apply contract lifecycle transitions only when the approved business invariants permit them.
+7. Preserve immutable historical evidence for lifecycle transitions and recalculations.
+8. Resolve and administer the single configured Tenant locally in On-Premises mode.
 
 These are approved functional requirements, not claims that the corresponding endpoints or runtime behavior are already implemented.
 
@@ -196,7 +298,7 @@ The following are not open functional decisions in Issue #4; they are implementa
 
 - Physical identifiers, keys, foreign keys, unique constraints, indexes and provider-specific representation: Issues #8 and #9.
 - Tenant identity attributes, lifecycle model outside the Tenant–Product contract rules, uniqueness and retention: Issue #5.
-- Detailed provisioning and tenant use cases: Issue #6.
+- Remaining Issue #6 functional use cases beyond the approved SaaS registration decisions in this document.
 - Service-to-service authentication, trusted Product identity, authorization scopes and enforcement: Issues #10 and #11.
 - HTTP routes, DTOs, error codes, idempotency, concurrency and retry semantics: Issues #10–#12.
 - Audit storage schema, retention, integrity controls and event transport: Issue #12.

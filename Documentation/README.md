@@ -1,6 +1,6 @@
 # Documentation index — KUKULCAN.SharedKernel.Tenants
 
-**Documentation baseline:** 1.0.5
+**Documentation baseline:** 1.0.6
 **Last updated:** 2026-12-22
 **Author:** Juan Manuel Pardo García (jpardokukulcan)
 
@@ -22,10 +22,10 @@ Markdown files are concise, reviewable project references. Their ODT companions 
 - Initial document version: 1.0.0.
 - Current architecture document version: 1.0.4.
 - Current Tenant Identity, Lifecycle and Retention document version: 1.0.5.
-- Current Functional Model version: 1.0.4; other API Guidelines and topic-document versions remain 1.0.1.
+- Current Functional Model version: 1.0.5; other API Guidelines and topic-document versions remain 1.0.1.
 - Revision author: Juan Manuel Pardo García (jpardokukulcan).
 - Revision date: 2026-12-22.
-- Issue #4 approved Product–Tenant subscriptions, deployment cardinalities, the complete contract lifecycle, location-change governance, territorial calendars, audit rules and On-Premises update entitlement. Functional Model version 1.0.4 incorporates the subsequently approved cancellation, future-period annulment and territorial recalculation clarifications.
+- Issue #4 approved Product–Tenant subscriptions, deployment cardinalities, the complete contract lifecycle, location-change governance, territorial calendars, audit rules and On-Premises update entitlement. Functional Model version 1.0.4 incorporated the subsequently approved cancellation, future-period annulment and territorial recalculation clarifications. Version 1.0.5 adds the six approved Issue #6 SaaS registration decisions.
 - Keep each Markdown and ODT pair aligned; update both version numbers and change-history tables together.
 - Approved decisions and issue acceptance criteria take precedence over explanatory summaries.
 - Planned or pending behavior must never be described as implemented.

@@ -64,6 +64,9 @@ Security improvements.
 
 ## Added
 
+- **Issue #6 — SaaS Tenant registration:** documented approved decisions 1–6 for company self-registration and KUKULCAN-assisted registration, company responsibility for supplied data, documentary evidence, incomplete dossiers, shared completion by authorized KUKULCAN personnel and the company, secure company access, and continuous read-only consultation of dossier status and observations.
+- Added the assisted-registration use case with actors, preconditions, main flow, results, invariants and incomplete/exceptional outcomes. Activation and identity requirements remain governed by Issue #5.
+
 - Work in progress.
 
 ### FEATURES — M02
@@ -84,6 +87,9 @@ Security improvements.
 ## Changed
 
 ### CHANGES — M02
+
+- Updated the Functional Model Markdown and ODT companions to version 1.0.5; added the approved Issue #6 SaaS registration decisions and revised the documentation index baseline to 1.0.6.
+- Kept the Markdown and ODT revision histories and registration requirements aligned. No production code, endpoints, authentication implementation or persistence changes were made.
 
 - Added Documentation/API_GUIDELINES/02-TENANT-IDENTITY-LIFECYCLE.md as the consolidated functional specification for Issue #5.
 - Added the matching extended ODT document with cover, revision history, unnumbered table of contents, document/version header and numbered content pages.
