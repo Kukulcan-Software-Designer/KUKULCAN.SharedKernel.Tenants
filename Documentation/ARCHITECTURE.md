@@ -1,7 +1,7 @@
 # Architecture and Deployment Model
 
-**Document version:** 1.0.20
-**Status:** M1 principles A1–A7, Issue #7 technical boundaries and Issue #8 provider-neutral relational model approved; Product/Deployment Domain publication lifecycle implementation underway; provider-specific migrations remain pending
+**Document version:** 1.0.21
+**Status:** M1 principles A1–A7, Issue #7 technical boundaries and Issue #8 provider-neutral relational model approved; Product/Deployment Domain and Application lifecycle increments implemented; Infrastructure persistence and provider-specific migrations remain pending
 **Last updated:** 2026-12-23
 
 ## Document revision history
@@ -28,6 +28,7 @@
 | 1.0.18 | 2026-12-23 | Enforced one active disposal authorization per evidence version and exact same-target/version/location Dispose operation linkage; clarified immutable target identity and audited progress. |
 | 1.0.19 | 2026-12-23 | Clarified composite authorization/target evidence-version integrity and provider-equivalent conditional uniqueness for active authorizations and Dispose operations. |
 | 1.0.20 | 2026-12-23 | Aligned architecture status with the approved Product/Deployment Draft-to-Active publication lifecycle and the start of Domain implementation. |
+| 1.0.21 | 2026-12-23 | Records the initial Product/Deployment Application command and transaction orchestration increment while keeping concrete Infrastructure persistence and provider migrations pending. |
 
 ## Approved architectural decisions
 

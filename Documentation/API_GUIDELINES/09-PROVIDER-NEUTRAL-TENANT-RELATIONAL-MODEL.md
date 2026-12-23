@@ -1,8 +1,8 @@
 # Provider-Neutral Tenant Relational Model
 
-**Document version:** 1.0.18
+**Document version:** 1.0.19
 
-**Status:** Issue #8 — approved relational design and subsequent clarifications consolidated; Domain implementation of Product/Deployment publication lifecycle has started; provider-specific mappings and migrations have not started
+**Status:** Issue #8 — approved relational design and subsequent clarifications consolidated; Product/Deployment Domain aggregates and Application lifecycle commands implemented; Infrastructure persistence mappings and provider-specific migrations have not started
 
 **Last updated:** 2026-12-23
 
@@ -29,12 +29,13 @@
 | 1.0.16 | 2026-12-23 | Made authorization-to-target evidence-version integrity explicit through a composite foreign key and defined provider-equivalent conditional uniqueness for active authorizations and Dispose-operation target references. |
 | 1.0.17 | 2026-12-23 | Defined explicit Draft-to-Active publication for Product and Deployment, post-publication code immutability, audited lifecycle transitions and the rules preventing unpublished catalogue records from participating in operational relationships. |
 | 1.0.18 | 2026-12-23 | Reconciled the design-to-implementation boundary with the first completed Domain increment for Product and Deployment, and identified the remaining implementation work. |
+| 1.0.19 | 2026-12-23 | Records the eight implemented Product/Deployment Application lifecycle commands, transactional orchestration contracts and audit drafts; clarifies that concrete Infrastructure persistence, durable audit and database enforcement remain pending. |
 
 ## 1. Purpose, scope and normative status
 
 This document is the authoritative technical specification for GitHub Issue #8, **Design the provider-neutral tenant relational model**. It consolidates the 66 numbered decisions approved for the issue and the subsequent approved clarifications on evidence storage before initial Tenant creation, conditional ContractPeriod calendar references, ActorReference persistence, immutable evidence-retention policy versioning, primary evidence-storage location tracking and explicit relationships between storage migrations and replicas and their exact copy/verification operations. It defines the logical relational model, identifiers, cardinalities, integrity constraints, indexes, temporal rules, profile isolation and persistence behavior required before provider-specific migrations are designed.
 
-This is the authoritative design specification for the full relational model. Implementation is proceeding in independent, test-driven increments. The first Domain increment now implements Product and Deployment aggregates, their Draft/Active/Inactive lifecycle, explicit publication and post-publication code immutability. Other entity aggregates, Application use cases, persistence mappings, database objects, migrations, storage adapters, API endpoints and remaining runtime behavior are not thereby implied to be implemented. MUST, MUST NOT, SHOULD and MAY express requirement strength.
+This is the authoritative design specification for the full relational model. Implementation is proceeding in independent, test-driven increments. Product and Deployment Domain aggregates implement their Draft/Active/Inactive lifecycle, explicit publication and post-publication code immutability. The Application layer also implements eight commands for creating, publishing, deactivating and reactivating these aggregates, with expected-version checks where applicable, cross-aggregate validation, audit-event drafts and transaction orchestration through ports. Concrete repository/unit-of-work/audit adapters, durable AuditEvent storage and sequence allocation, database-level uniqueness/isolation/concurrency enforcement, other entity aggregates, EF Core mappings, database objects, migrations, storage adapters, API endpoints and remaining runtime behavior are not thereby implied to be implemented. MUST, MUST NOT, SHOULD and MAY express requirement strength.
 
 ### 1.1 Scope
 
@@ -658,8 +659,8 @@ Provider parity must be demonstrated by integration tests against each supported
 
 ## 16. Design-to-implementation boundary
 
-Issue #8 approves the logical relational design; implementation is a separate, incremental phase and has now started. The first completed Domain increment implements Product and Deployment aggregates, canonical business codes, Draft/Active/Inactive lifecycle transitions, explicit publication, immutable codes after publication, and optimistic version increments. This does not imply that the remaining model is implemented.
+Issue #8 approves the logical relational design; implementation is a separate, incremental phase. The completed Domain increment implements Product and Deployment aggregates, canonical business codes, Draft/Active/Inactive lifecycle transitions, explicit publication, immutable codes after publication and optimistic version increments. The initial Application increment implements eight lifecycle commands with expected-version checks where applicable, cross-aggregate validation, audit-event drafts and transaction orchestration through Application-owned ports. Concrete Infrastructure persistence and database enforcement remain pending; this does not imply that the remaining model is implemented.
 
 The remaining implementation must be decomposed into independently testable increments. Each increment follows **TEST → RED → Source → GREEN → Coverage**. Tests must assert business and relational invariants, not merely exercise mapping code or inflate coverage.
 
-Remaining work includes the other Domain aggregates and invariants, Application use cases and transaction orchestration, Infrastructure persistence mappings/repositories, provider-specific migrations, external storage adapters/workers, API contracts and provider parity verification. Provider-specific migration design and parity conventions remain in Issue #9.
+Remaining work includes the other Domain aggregates and invariants; concrete Infrastructure repository, unit-of-work and audit-writer adapters; durable audit sequence allocation; database-enforced uniqueness, transaction isolation and optimistic concurrency; EF Core persistence mappings; provider-specific migrations; external storage adapters/workers; API contracts; and provider parity verification. Application command orchestration for the initial Product/Deployment lifecycle is implemented, but its persistence ports are not yet backed by Infrastructure. Provider-specific migration design and parity conventions remain in Issue #9.

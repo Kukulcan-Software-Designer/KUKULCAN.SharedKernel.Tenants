@@ -1,7 +1,7 @@
 # Data Model and Persistence
 
-**Document version:** 1.0.15
-**Status:** Issue #8 provider-neutral relational model approved and consolidated; Product/Deployment Domain lifecycle implementation underway; provider-specific schema/migrations remain assigned to Issue #9
+**Document version:** 1.0.16
+**Status:** Issue #8 provider-neutral relational model approved and consolidated; Product/Deployment Domain and Application lifecycle increments implemented; Infrastructure persistence and provider-specific schema/migrations remain pending
 **Last updated:** 2026-12-23
 
 ## Database providers
@@ -27,7 +27,7 @@ SaaS consumers access tenant catalogue information exclusively through the Tenan
 
 ## Approved relational design — Issue #8
 
-The authoritative provider-neutral model is documented in [09-PROVIDER-NEUTRAL-TENANT-RELATIONAL-MODEL.md](09-PROVIDER-NEUTRAL-TENANT-RELATIONAL-MODEL.md). It consolidates the 66 numbered approved Issue #8 decisions and the subsequent approved clarifications on initial-registration evidence storage, conditional ContractPeriod calendar references, ActorReference persistence, immutable evidence-retention policy versioning, primary evidence-storage location tracking explicit linkage from disposal, migration and replica records to their exact external storage operations, and the Product/Deployment publication lifecycle. Product and Deployment are created as Draft; explicit publication activates them and freezes their business codes. Draft records cannot participate in operational relationships. Domain implementation has started; persistence mappings and migrations remain pending.
+The authoritative provider-neutral model is documented in [09-PROVIDER-NEUTRAL-TENANT-RELATIONAL-MODEL.md](09-PROVIDER-NEUTRAL-TENANT-RELATIONAL-MODEL.md). It consolidates the 66 numbered approved Issue #8 decisions and the subsequent approved clarifications on initial-registration evidence storage, conditional ContractPeriod calendar references, ActorReference persistence, immutable evidence-retention policy versioning, primary evidence-storage location tracking, and explicit linkage from disposal, migration and replica records to their exact external storage operations, and the Product/Deployment publication lifecycle. Product and Deployment are created as Draft; explicit publication activates them and freezes their business codes. Draft records cannot participate in operational relationships. Product and Deployment Domain aggregates and the eight initial Application lifecycle commands are implemented; concrete Infrastructure adapters, persistent audit and database enforcement remain pending alongside migrations.
 
 The specification defines:
 - Separate SaaS central and On-Premises local catalogue profiles.
@@ -41,7 +41,7 @@ The specification defines:
 
 For initial SaaS registration, evidence storage operations may be recorded before Tenant creation: RegistrationReference is the ownership context while TenantId is null. Approval creates the Tenant, links the request and RegistrationReference, and assigns TenantId to the related operations atomically and audibly; RegistrationReference remains immutable provenance. The exact constraints and recovery rules are defined in the relational model.
 
-Retention-policy rule changes create new immutable EvidenceRetentionPolicyVersion records; historical exceptions and evaluations continue to reference the exact versions used. Product and Deployment Domain aggregates are implemented as the first test-driven increment, including canonical codes, Draft/Active/Inactive lifecycle, explicit publication and post-publication code immutability. Other Domain aggregates, Application use cases, EF Core mappings, database objects, migrations, repositories, storage adapters and remaining runtime behavior are not yet implemented.
+Retention-policy rule changes create new immutable EvidenceRetentionPolicyVersion records; historical exceptions and evaluations continue to reference the exact versions used. Product and Deployment Domain aggregates and their first eight Application lifecycle commands are implemented as test-driven increments. Application defines repository, unit-of-work and audit-writer ports; handlers coordinate validation, audit drafts and transactional command execution. Concrete Infrastructure repositories, transaction implementation, persistent audit-event writer/sequence allocation, database-level uniqueness and concurrency enforcement, EF Core mappings, database objects, migrations, storage adapters and remaining runtime behavior are not yet implemented.
 
 ## Integrity and provider parity
 
@@ -69,4 +69,4 @@ Connection strings and credentials are supplied by deployment configuration or s
 
 ## Not yet implemented
 
-The first test-driven Domain increment has implemented Product and Deployment aggregates and their publication lifecycle. Remaining catalogue/evidence aggregates, Application orchestration, concrete EF Core mappings, repositories, DDL, provider-specific migrations and cross-provider migration verification are not yet implemented. Provider-specific schema/migration conventions and parity verification remain assigned to Issue #9. No tenant schema or migration implementation is claimed by this document.
+The first test-driven Domain increment implements Product and Deployment aggregates and their publication lifecycle. The first Application increment implements create, publish, deactivate and reactivate commands for both aggregates, including transaction orchestration contracts and audit-event drafts. Remaining catalogue/evidence aggregates, concrete Infrastructure repository and unit-of-work adapters, persistent audit-event storage and sequence allocation, database-level invariant/concurrency enforcement, EF Core mappings, DDL, provider-specific migrations and cross-provider migration verification are not yet implemented. Provider-specific schema/migration conventions and parity verification remain assigned to Issue #9. No tenant schema or migration implementation is claimed by this document.

@@ -1,7 +1,7 @@
 # Functional Model and Lifecycle
 
-**Document version:** 1.0.14
-**Status:** Issue #4 functional decisions approved; Issue #6 decisions 1–7 approved; Issue #8 provider-neutral relational model approved; Product/Deployment publication lifecycle implementation underway; provider-specific implementation remains open
+**Document version:** 1.0.15
+**Status:** Issue #4 functional decisions approved; Issue #6 decisions 1–7 approved; Issue #8 provider-neutral relational model approved; Product/Deployment Domain and Application lifecycle increments implemented; Infrastructure persistence and provider-specific implementation remain open
 **Last updated:** 2026-12-23
 
 ## Document revision history
@@ -23,6 +23,7 @@
 | 1.0.12 | 2026-12-23 | Clarified that Issue #8 owns the approved provider-neutral logical identifiers and constraints while Issue #9 owns provider-specific physical mapping and migrations. |
 | 1.0.13 | 2026-12-23 | Added the approved initial-registration evidence-storage lifecycle: RegistrationReference ownership before Tenant creation and audited transactional Tenant assignment. |
 | 1.0.14 | 2026-12-23 | Added the explicit Product and Deployment preparation/publication lifecycle, immutable post-publication codes, and operational restrictions for Draft catalogue records. |
+| 1.0.15 | 2026-12-23 | Documented the eight implemented Product/Deployment Application commands, transactional orchestration, audit drafts, expected-version checks and active-Deployment guard for Product deactivation; clarified that Infrastructure persistence remains pending. |
 
 ## Functional responsibility
 
@@ -41,6 +42,10 @@ The service owns the central SaaS company catalogue and the Tenant–Product con
 ## Approved Product, Deployment and Tenant model — Issue #4
 
 ### Product and Deployment preparation/publication lifecycle
+
+The Domain and Application layers now implement the first Product/Deployment lifecycle increment. Application exposes eight MediatR commands: create, publish, deactivate and reactivate for both Product and Deployment. The handlers validate existence, lifecycle state, canonical-code uniqueness and approved cross-aggregate conditions; commands that mutate existing aggregates also validate the expected aggregate version. A Product cannot be deactivated while it has an Active Deployment; no cascade is performed. Deployment creation/publication/reactivation requires an Active owning Product where specified by the lifecycle rules, and SaaS Deployment uniqueness is checked across all states.
+
+Each command captures an immutable actor snapshot and reason, creates an audit-event draft with before/after snapshots, and executes through the Application transaction boundary. Failed results roll back; optimistic-concurrency exceptions are translated to failed Results. These are Application contracts and unit-tested orchestration, not evidence of a concrete audit store, repository, transaction provider or persistent concurrency enforcement.
 
 - Product and Deployment records are created in `Draft`; creation does not make them operational or selectable.
 - Publishing is an explicit, audited `Draft` → `Active` transition. A published record cannot return to `Draft`.
@@ -201,8 +206,8 @@ The reverse cardinality from an On-Premises Tenant to its installations is not c
 
 | Concept | Meaning | Design status |
 |---|---|---|
-| Product | A KUKULCAN application that a company may contract | Draft/Active/Inactive lifecycle, explicit publication and post-publication ProductCode immutability implemented in Domain; provider-neutral relational representation approved in Issue #8 |
-| Deployment | One shared deployment per SaaS product, or an independent On-Premises installation | Draft/Active/Inactive lifecycle, explicit publication, immutable post-publication DeploymentCode and immutable ProductId/DeploymentType implemented in Domain; provider-neutral relational representation approved in Issue #8 |
+| Product | A KUKULCAN application that a company may contract | Draft/Active/Inactive lifecycle, explicit publication and post-publication ProductCode immutability implemented in Domain; create/publish/deactivate/reactivate Application commands implemented; persistence remains pending |
+| Deployment | One shared deployment per SaaS product, or an independent On-Premises installation | Draft/Active/Inactive lifecycle, explicit publication, immutable post-publication DeploymentCode and immutable ProductId/DeploymentType implemented in Domain; create/publish/deactivate/reactivate Application commands implemented; persistence remains pending |
 | Tenant | A company with one global identity in the central SaaS catalogue; one installation-specific identity On-Premises | Identity boundaries and provider-neutral relational representation approved in Issues #5 and #8 |
 | Tenant–Product contract | Explicit relationship and independent validity periods indicating which products a company has contracted | Functional lifecycle and provider-neutral contract/period model approved in Issues #4 and #8 |
 | Location-change request | Tenant request requiring KUKULCAN authorization | Functional lifecycle approved; request/target persistence model approved in Issue #8 |

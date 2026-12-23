@@ -1,9 +1,9 @@
 # Technical Boundaries and Component Responsibilities
 
-**Document version:** 1.0.2
-**Status:** Issue #7 — 22 decisions consolidated; Issue #8 Domain source organization convention documented; AC1, AC2 and AC3 verified at the documented dependency-boundary level
+**Document version:** 1.0.3
+**Status:** Issue #7 — 22 decisions consolidated; Issue #8 Domain source organization and first Product/Deployment Domain/Application increments documented; AC1, AC2 and AC3 verified at the documented dependency-boundary level
 **Last updated:** 2026-12-23
-**Scope:** Architecture and technical responsibilities only. This document does not authorize implementation.
+**Scope:** Architecture and technical responsibilities only. This document records approved boundaries and current implementation status; it does not authorize work beyond approved decisions.
 
 ## Document revision history
 
@@ -12,6 +12,7 @@
 | 1.0.0 | 2026-12-23 | Establishes the 20 approved Issue #7 technical decisions and maps the Issue acceptance criteria to documentary evidence. |
 | 1.0.1 | 2026-12-23 | Aligns provider configuration with the published DatabaseProvider enum, removes the unnecessary Application → SharedKernel package reference, and records the two reconciliation decisions. |
 | 1.0.2 | 2026-12-23 | Defines the Domain source organization convention: aggregate entities under Entities by subdomain, value objects under ValueObjects, and enumerations under Enums. |
+| 1.0.3 | 2026-12-23 | Documents the implemented Product/Deployment Application command handlers, repository/unit-of-work/audit ports, transactional orchestration and the boundary between tested Application contracts and pending Infrastructure adapters. |
 
 ## 1. Purpose and scope
 
@@ -73,6 +74,16 @@ The graph describes compile-time dependency direction, not runtime call directio
 - Defines ports and abstractions required by use cases.
 - Applies use-case preconditions and coordinates authorization/context checks.
 - Coordinates local transaction boundaries through abstractions.
+- Captures immutable actor/reason metadata and writes audit-event drafts through an Application-owned audit port.
+- Uses expected aggregate versions for stale-command detection and translates persistence concurrency failures into application Results.
+
+**Implemented Product/Deployment Application increment**
+
+- MediatR commands and handlers implement create, publish, deactivate and reactivate for Product and Deployment.
+- Handlers enforce use-case preconditions and cross-aggregate rules, including preventing Product deactivation while an Active Deployment exists and requiring an Active owning Product for Deployment publication/reactivation.
+- `TransactionalCommandHandler` coordinates Begin → use case/audit → Save → Commit, rolls back failed Results and exceptions, and translates `ConcurrencyException` into a failed Result.
+- Application owns `IProductRepository`, `IDeploymentRepository`, `IUnitOfWork` and `IAuditEventWriter`; no handler depends on a concrete persistence or audit implementation.
+- These commands and transaction contracts are unit-tested. Concrete Infrastructure adapters, durable AuditEvent persistence/sequence allocation, database isolation/locking and database-enforced optimistic concurrency are not implemented yet.
 - Does not depend on HTTP, API DTOs, EF Core, database providers or Infrastructure implementations.
 
 ### 3.3 Domain

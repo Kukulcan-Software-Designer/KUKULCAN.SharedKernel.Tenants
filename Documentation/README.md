@@ -1,6 +1,6 @@
 # Documentation index — KUKULCAN.SharedKernel.Tenants
 
-**Documentation baseline:** 1.0.25
+**Documentation baseline:** 1.0.26
 **Last updated:** 2026-12-23
 
 Markdown files are concise, reviewable project references. Their ODT companions contain expanded explanations, tables and diagrams where appropriate, a cover, revision history, a table of contents, and numbered content pages.
@@ -22,17 +22,17 @@ Markdown files are concise, reviewable project references. Their ODT companions 
 ## Document governance
 
 - Initial document version: 1.0.0.
-- Current documentation baseline: 1.0.25.
-- Current architecture document version: 1.0.20.
-- Current Technical Boundaries and Component Responsibilities document version: 1.0.2; it consolidates the 22 approved Issue #7 decisions, the three Issue #7 acceptance criteria and the Domain source organization convention used by the Issue #8 implementation.
+- Current documentation baseline: 1.0.26.
+- Current architecture document version: 1.0.21; Product/Deployment Domain and Application lifecycle increments are implemented, while Infrastructure persistence remains pending.
+- Current Technical Boundaries and Component Responsibilities document version: 1.0.3; it consolidates the 22 approved Issue #7 decisions, the three Issue #7 acceptance criteria, Domain source organization and the implemented Product/Deployment Application orchestration boundary; its ODT companion is synchronized at version 1.0.3.
 - Current Tenant Identity, Lifecycle and Retention document version: 1.0.6.
-- Current Functional Model version: 1.0.14; it defines the Product/Deployment Draft-to-Active publication lifecycle and post-publication code immutability.
-- Current Data Model and Persistence document version: 1.0.15; it records Product and Deployment Domain aggregates as the first completed test-driven implementation increment and distinguishes the remaining pending persistence and migration work. Its ODT companion is synchronized at version 1.0.15.
-- Current Provider-Neutral Tenant Relational Model document version: 1.0.18; it consolidates the 66 numbered approved Issue #8 decisions, subsequent evidence-storage clarifications, Product/Deployment publication lifecycle and the implementation boundary: Product and Deployment Domain aggregates are the first completed test-driven increment. The ODT companion is synchronized at version 1.0.18.
+- Current Functional Model version: 1.0.15; it documents the eight implemented Product/Deployment Application lifecycle commands, transaction orchestration, audit drafts and cross-aggregate guards; its ODT companion is synchronized at version 1.0.15.
+- Current Data Model and Persistence document version: 1.0.16; it records the implemented Product/Deployment Domain aggregates and eight Application commands, while identifying concrete Infrastructure adapters, durable audit, database enforcement and migrations as pending; its ODT companion is synchronized at version 1.0.16.
+- Current Provider-Neutral Tenant Relational Model document version: 1.0.19; it consolidates the 66 numbered approved Issue #8 decisions, subsequent evidence-storage clarifications, Product/Deployment lifecycle and the current implementation boundary across Domain, Application and Infrastructure; its ODT companion is synchronized at version 1.0.19.
 - Revision date: 2026-12-23.
 - Approved decisions and issue acceptance criteria take precedence over explanatory summaries.
 - Planned or pending behavior must never be described as implemented.
-- Keep each Markdown and ODT pair aligned; update both version numbers and change-history tables together.
+- Keep each Markdown and ODT pair aligned; update both version numbers and change-history tables together. ODT companions affected by an implementation increment must be synchronized before that documentation update is considered complete.
 - Repository execution order and status are maintained in [ROADMAP.md](../ROADMAP.md).
 
 Issue #8 establishes the logical relational design. Issue #9 remains responsible for provider-specific schema/migration conventions and parity verification. No provider migration or runtime persistence implementation is implied by Issue #8 documentation.
