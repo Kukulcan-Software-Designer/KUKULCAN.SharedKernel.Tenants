@@ -20,6 +20,5 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../KUKULCAN.SharedKernel.Tenants.Domain/KUKULCAN.SharedKernel.Tenants.Domain.csproj" />
-    <PackageReference Include="KUKULCAN.SharedKernel" />
   </ItemGroup>
 </Project>

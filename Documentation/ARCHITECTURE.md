@@ -1,8 +1,8 @@
 # Architecture and Deployment Model
 
-**Document version:** 1.0.4
-**Status:** M1 architecture principles A1–A7 approved; detailed domain and technical contracts remain pending
-**Last updated:** 2026-12-21
+**Document version:** 1.0.6
+**Status:** M1 principles A1–A7 approved; Issue #7 technical boundaries consolidated in version 1.0.1; downstream implementation contracts remain pending
+**Last updated:** 2026-12-23
 
 ## Document revision history
 
@@ -12,6 +12,8 @@
 | 1.0.1 | 2026-12-21 | Approved central SaaS catalogue availability and fail-safe behavior; clarified cache limits and On-Premises independence. |
 | 1.0.2 | 2026-12-21 | Approved architecture principles A1–A7, including independent service, HTTP-only SaaS consumption, explicit deployment mode, startup dependency and responsibility separation. |
 | 1.0.4 | 2026-12-21 | Added approved Issue #4 Product–Deployment–Tenant relationships, logical cardinalities and downstream decision ownership. |
+| 1.0.5 | 2026-12-23 | Corrected the dependency direction and linked the consolidated Issue #7 technical boundaries and component responsibilities. |
+| 1.0.6 | 2026-12-23 | Aligned provider identifiers with the published DatabaseProvider enum and removed the unused Application → SharedKernel reference. |
 
 ## Approved architectural decisions
 
@@ -134,25 +136,27 @@ The following criteria define when the hybrid architecture scope is complete. Th
 - **AC12 — Documentation consistency:** architecture and related Markdown/ODT documentation consistently records the approved principles, distinguishes approved behavior from pending technical contracts and does not describe unimplemented runtime behavior as delivered.
 - **AC13 — Scope integrity:** no domain entities, persistence schema, migrations, business endpoints, authorization runtime, cache implementation or startup dependency implementation is introduced as part of this architecture/documentation issue.
 
-## Logical layers
-- API: ASP.NET Core host, HTTP transport, validation boundary, OpenAPI and dependency composition.
-- Application: use-case orchestration and application-facing abstractions.
-- Domain: tenant concepts and invariants, after functional decisions are approved.
-- Infrastructure: persistence and external adapters.
-- Migrations: provider-specific EF Core migration assemblies for SQL Server, MySQL and PostgreSQL.
+## Technical boundaries and component responsibilities — Issue #7
 
-## Dependency direction
-API → Application → Domain
-API → Infrastructure → Application / database abstractions
-Infrastructure → Domain
-Migrations for each provider → Infrastructure + provider driver
+The detailed, approved technical dependency graph, layer responsibilities, validation boundaries, transaction/concurrency rules, provider configuration, component contracts, resilience, persistence, identity, audit, errors, internationalization, Tenant lifecycle, idempotency, security, performance, deployment/migrations, testing and API contract versioning are consolidated in [08-TECHNICAL-BOUNDARIES-AND-COMPONENT-RESPONSIBILITIES.md](API_GUIDELINES/08-TECHNICAL-BOUNDARIES-AND-COMPONENT-RESPONSIBILITIES.md), with its synchronized ODT companion.
 
-KUKULCAN.SharedKernel supplies shared primitives and KUKULCAN.SharedKernel.Database supplies the database foundation. Exact responsibilities and versions must be verified against published package contracts when implementation begins.
+The authoritative compile-time dependency direction is:
+
+- API → Application and API → Infrastructure (API is the composition root).
+- Application → Domain.
+- Infrastructure → Application, Domain and KUKULCAN.SharedKernel.Database.
+- Domain → KUKULCAN.SharedKernel primitives only.
+- Provider-specific Migrations → Infrastructure and the corresponding provider driver.
+
+Infrastructure implements Application-owned abstractions. Domain and Application do not depend on Infrastructure or API. SaaS consumers use only the published Tenants HTTP contract and never access Tenants persistence. Component dependencies must be verified against published compatible contracts before adoption.
+
+The technical specification records 22 approved Issue #7 decisions. It defines architectural constraints, not implemented runtime behavior. The exact downstream contracts remain owned by their respective issues.
 
 ## Responsibility and integration boundaries
 - SaaS consumers use the central Tenants HTTP API; they do not connect directly to its persistence.
 - Tenants owns SaaS tenant catalogue data and its lifecycle administration.
-- Auth owns user identity and authentication; HostAuth provides host-facing authentication, context and authorization integration.
+- HostAuth owns host-facing authentication and validated identity/context integration; Tenants applies catalogue authorization rules without duplicating authentication.
+- The independent i18n service owns translation; the API resolves presentation messages through its published contract.
 - Product modules own their business data and business rules.
 - On-Premises tenant configuration and administration remain local to the installation.
 

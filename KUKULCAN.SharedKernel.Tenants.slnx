@@ -21,6 +21,8 @@
     <File Path="Documentation\API_GUIDELINES\06-INTEGRATIONS-I18N.odt" />
     <File Path="Documentation\API_GUIDELINES\07-QUALITY-OPERATIONS.md" />
     <File Path="Documentation\API_GUIDELINES\07-QUALITY-OPERATIONS.odt" />
+    <File Path="Documentation\API_GUIDELINES\08-TECHNICAL-BOUNDARIES-AND-COMPONENT-RESPONSIBILITIES.md" />
+    <File Path="Documentation\API_GUIDELINES\08-TECHNICAL-BOUNDARIES-AND-COMPONENT-RESPONSIBILITIES.odt" />
   </Folder>
   <Folder Name="/Solution Items/">
     <File Path=".gitignore" />

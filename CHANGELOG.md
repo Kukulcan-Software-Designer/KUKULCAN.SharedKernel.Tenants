@@ -76,6 +76,12 @@ Security improvements.
 
 - Work in progress.
 
+### FEATURES — M03
+
+- **Issue #7 — Technical boundaries and component responsibilities:** consolidated all 22 approved decisions into Documentation/API_GUIDELINES/08-TECHNICAL-BOUNDARIES-AND-COMPONENT-RESPONSIBILITIES.md, including the dependency graph, layer responsibilities, transaction/concurrency, provider configuration, KUKULCAN component contracts, API boundaries/versioning, resilience, persistence, identity, audit, errors, i18n, lifecycle, idempotency, security, performance, deployment/migrations and quality.
+- Added the Issue #7 acceptance-criteria matrix; AC2 is verified at the published dependency-boundary level (NuGet references and inspected package contracts), without claiming runtime API usage. Provider identifiers match the published enum and the unnecessary Application → SharedKernel reference was removed.
+- Added the technical specification to the Documentation index and corrected the Architecture document's dependency direction and Issue #7 reference.
+
 ### FEATURES — M02
 - **Decision traceability:** explicitly labelled identity-dossier access, confidentiality and handling as approved Decision 117; mapped its purpose-limited access, role-based minimization, restricted evidence exposure, sensitive-access audit, lawful third-party transmission, privacy rights and independent security-case controls to TEN-DOS-036–040.
 - **Decision traceability:** explicitly labelled the identity-data retention matrix as approved Decision 118; mapped the eight retention categories and their category-specific legal bases, absence of arbitrary universal periods, protection of mandatory-retention records, non-deletion on contract termination/Archived status, lawful erasure/anonymization and verifiable disposition to TEN-RET-001–040.
@@ -94,6 +100,13 @@ Security improvements.
 ## Changed
 
 - Updated the Functional Model to version 1.0.10 and aligned its ODT content with the Markdown source. Verified ODT package integrity, XML structure, revision metadata, new functional sections, page header and refreshed table of contents. Reviewed the complete 35-page PDF rendering visually using LibreOffice 26.8.3.1 from the Arch Linux package repositories; the cover, table of contents and all numbered content pages were checked. Temporary PDF and page images were removed after review. No production code, endpoints, authentication implementation or persistence changes were made.
+
+### CHANGES — M03
+
+- Updated Documentation/ARCHITECTURE.md and its ODT companion to version 1.0.6, correcting the dependency direction and linking the Issue #7 technical specification.
+- Synchronized the new technical specification Markdown/ODT pair at version 1.0.1, including cover metadata, revision history, unnumbered index, document/version header and page numbering. Validated both ODT packages and rendered PDFs.
+- Verified the DatabaseProvider enum in the KUKULCAN.SharedKernel.Database main branch (SqlServer, PostgresSql, MySql); aligned the documented provider values with that published contract. Removed the unused direct KUKULCAN.SharedKernel package reference from Application, matching the approved dependency graph.
+- No production code, tests, endpoints, authentication integrations, persistence, migrations or runtime behavior were changed.
 
 ### CHANGES — M02
 
