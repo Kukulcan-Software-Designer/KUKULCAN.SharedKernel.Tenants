@@ -1,6 +1,6 @@
 # Documentation index — KUKULCAN.SharedKernel.Tenants
 
-**Documentation baseline:** 1.0.22
+**Documentation baseline:** 1.0.25
 **Last updated:** 2026-12-23
 
 Markdown files are concise, reviewable project references. Their ODT companions contain expanded explanations, tables and diagrams where appropriate, a cover, revision history, a table of contents, and numbered content pages.
@@ -22,13 +22,13 @@ Markdown files are concise, reviewable project references. Their ODT companions 
 ## Document governance
 
 - Initial document version: 1.0.0.
-- Current documentation baseline: 1.0.22.
-- Current architecture document version: 1.0.19.
-- Current Technical Boundaries and Component Responsibilities document version: 1.0.1; it consolidates the 22 approved Issue #7 decisions and the three Issue #7 acceptance criteria.
+- Current documentation baseline: 1.0.25.
+- Current architecture document version: 1.0.20.
+- Current Technical Boundaries and Component Responsibilities document version: 1.0.2; it consolidates the 22 approved Issue #7 decisions, the three Issue #7 acceptance criteria and the Domain source organization convention used by the Issue #8 implementation.
 - Current Tenant Identity, Lifecycle and Retention document version: 1.0.6.
-- Current Functional Model version: 1.0.13; its conceptual entity status and Issue #8/#9 ownership references reflect the approved relational design.
-- Current Data Model and Persistence document version: 1.0.13; its Issue #8 summary includes the approved pre-Tenant evidence-storage ownership, ActorReference snapshots, immutable retention-policy versioning, explicit primary evidence-storage location rules and exact storage-operation destination references and disposal, migration and replica operation linkage.
-- Current Provider-Neutral Tenant Relational Model document version: 1.0.16; it consolidates the 66 numbered approved Issue #8 decisions and subsequent approved clarifications on initial-registration evidence storage, conditional ContractPeriod calendar references, ActorReference persistence, immutable evidence-retention policy versions, explicit primary evidence-storage location tracking and required EvidenceStorageOperation destination references, exact disposal/migration/replica operation linkages and the complete reconciliable physical-copy disposal inventory, including active-authorization uniqueness, exact target linkage and provider-equivalent conditional uniqueness semantics. The Markdown was updated after the last ODT synchronization; the ODT companion is intentionally pending refresh until the Markdown is finally approved.
+- Current Functional Model version: 1.0.14; it defines the Product/Deployment Draft-to-Active publication lifecycle and post-publication code immutability.
+- Current Data Model and Persistence document version: 1.0.15; it records Product and Deployment Domain aggregates as the first completed test-driven implementation increment and distinguishes the remaining pending persistence and migration work. Its ODT companion is synchronized at version 1.0.15.
+- Current Provider-Neutral Tenant Relational Model document version: 1.0.18; it consolidates the 66 numbered approved Issue #8 decisions, subsequent evidence-storage clarifications, Product/Deployment publication lifecycle and the implementation boundary: Product and Deployment Domain aggregates are the first completed test-driven increment. The ODT companion is synchronized at version 1.0.18.
 - Revision date: 2026-12-23.
 - Approved decisions and issue acceptance criteria take precedence over explanatory summaries.
 - Planned or pending behavior must never be described as implemented.

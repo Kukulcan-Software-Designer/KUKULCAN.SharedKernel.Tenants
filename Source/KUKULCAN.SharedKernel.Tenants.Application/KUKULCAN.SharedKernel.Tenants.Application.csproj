@@ -19,6 +19,10 @@
     <EmbedUntrackedSources>false</EmbedUntrackedSources>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="KUKULCAN.SharedKernel" />
+    <PackageReference Include="MediatR" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../KUKULCAN.SharedKernel.Tenants.Domain/KUKULCAN.SharedKernel.Tenants.Domain.csproj" />
   </ItemGroup>
 </Project>

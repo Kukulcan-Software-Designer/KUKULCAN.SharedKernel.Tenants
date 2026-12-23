@@ -64,6 +64,11 @@ Security improvements.
 
 ## Added
 
+- **Issue #8 — Product and Deployment publication lifecycle:** added Domain aggregates with Draft/Active/Inactive states, explicit publication, post-publication business-code immutability, immutable Deployment product/profile identity, lifecycle version increments and guarded deactivation/reactivation. Added RED/GREEN lifecycle and canonical-code tests.
+- **Issue #8 — Domain source organization:** moved Product and Deployment aggregate entities to `Domain/Entities/Products` and `Domain/Entities/Deployments`; placed their code value objects under `Domain/ValueObjects` and lifecycle/profile enums under `Domain/Enums`, following the i18n Domain separation. Updated namespaces and test imports.
+- Updated Technical Boundaries document to version 1.0.2 with the Domain folder/namespace convention; synchronized its ODT companion.
+- Updated Issue #8 model and persistence documentation to distinguish the completed Product/Deployment Domain increment from remaining aggregates, Application orchestration, persistence mappings and provider migrations.
+
 - **Issue #6 — SaaS catalogue search matching:** defined partial matching for legal names, exact matching after jurisdiction-aware normalization for legal identifiers, and AND as the default combination of multiple criteria; OR applies only when explicitly requested.
 - Updated the Functional Model Markdown and ODT pair to version 1.0.10 to specify the default AND behavior.
 - Updated the Functional Model Markdown and ODT pair to version 1.0.9; the search remains read-only and does not resolve or merge candidate records.

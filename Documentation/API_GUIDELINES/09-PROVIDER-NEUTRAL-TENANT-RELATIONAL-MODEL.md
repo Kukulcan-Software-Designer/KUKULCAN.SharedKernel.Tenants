@@ -1,8 +1,8 @@
 # Provider-Neutral Tenant Relational Model
 
-**Document version:** 1.0.16
+**Document version:** 1.0.18
 
-**Status:** Issue #8 — approved decisions 1–66 and subsequent clarifications on initial-registration evidence storage, temporal/calendar references, immutable actor and retention-policy version snapshots, evidence storage locations and operation linkages, and complete physical-copy disposal inventory consolidated; implementation and provider migrations not yet started
+**Status:** Issue #8 — approved relational design and subsequent clarifications consolidated; Domain implementation of Product/Deployment publication lifecycle has started; provider-specific mappings and migrations have not started
 
 **Last updated:** 2026-12-23
 
@@ -27,12 +27,14 @@
 | 1.0.14 | 2026-12-23 | Added EvidenceDisposalTarget as an immutable, append-only and reconcilable inventory of every physical copy covered by a disposal authorization; defined storage-operation blocking, inventory closure and per-copy execution integrity. |
 | 1.0.15 | 2026-12-23 | Enforced one active disposal authorization per evidence version and exact EvidenceStorageOperation-to-target linkage, including conditional Dispose target requirements and immutable inventory identity with audited progress. |
 | 1.0.16 | 2026-12-23 | Made authorization-to-target evidence-version integrity explicit through a composite foreign key and defined provider-equivalent conditional uniqueness for active authorizations and Dispose-operation target references. |
+| 1.0.17 | 2026-12-23 | Defined explicit Draft-to-Active publication for Product and Deployment, post-publication code immutability, audited lifecycle transitions and the rules preventing unpublished catalogue records from participating in operational relationships. |
+| 1.0.18 | 2026-12-23 | Reconciled the design-to-implementation boundary with the first completed Domain increment for Product and Deployment, and identified the remaining implementation work. |
 
 ## 1. Purpose, scope and normative status
 
 This document is the authoritative technical specification for GitHub Issue #8, **Design the provider-neutral tenant relational model**. It consolidates the 66 numbered decisions approved for the issue and the subsequent approved clarifications on evidence storage before initial Tenant creation, conditional ContractPeriod calendar references, ActorReference persistence, immutable evidence-retention policy versioning, primary evidence-storage location tracking and explicit relationships between storage migrations and replicas and their exact copy/verification operations. It defines the logical relational model, identifiers, cardinalities, integrity constraints, indexes, temporal rules, profile isolation and persistence behavior required before provider-specific migrations are designed.
 
-This is a design specification. Approval does not mean that entities, mappings, database objects, migrations, storage adapters, API endpoints or runtime behavior have been implemented. MUST, MUST NOT, SHOULD and MAY express requirement strength.
+This is the authoritative design specification for the full relational model. Implementation is proceeding in independent, test-driven increments. The first Domain increment now implements Product and Deployment aggregates, their Draft/Active/Inactive lifecycle, explicit publication and post-publication code immutability. Other entity aggregates, Application use cases, persistence mappings, database objects, migrations, storage adapters, API endpoints and remaining runtime behavior are not thereby implied to be implemented. MUST, MUST NOT, SHOULD and MAY express requirement strength.
 
 ### 1.1 Scope
 
@@ -139,12 +141,12 @@ Product identifies a KUKULCAN product.
 | Attribute | Rule |
 |---|---|
 | ProductId | UUID/GUID primary key; permanent and immutable |
-| ProductCode | Required canonical code; maximum 64 characters; globally unique in SaaS; immutable after publication |
-| Name / Description | Editable descriptive attributes |
-| State | Active or Inactive |
+| ProductCode | Required canonical code; maximum 64 characters; globally unique in SaaS; editable only while Draft and immutable after publication |
+| Name / Description | Required Name and optional Description; editable descriptive attributes |
+| State | Draft, Active or Inactive |
 | Version | Optimistic concurrency token |
 
-An inactive Product cannot admit new contracts, Deployments, associations or activations. Existing history remains. Reactivation is explicit and audited. A Product with related records is not physically deleted.
+A Product is created in Draft. Draft is a preparation state: it cannot admit contracts, Deployments, associations, activations or product-selector visibility. Publication is an explicit Draft → Active transition. A Product can be published only once and cannot return to Draft. ProductCode may be changed while Draft; publication makes it permanently immutable. Name and Description remain editable after publication, with every change versioned and audited. Active → Inactive and Inactive → Active are explicit audited transitions. An inactive Product cannot admit new contracts, Deployments, associations or activations. Existing history remains. A Product with related records is not physically deleted.
 
 ### 4.2 Deployment
 
@@ -154,12 +156,12 @@ Deployment identifies an installation/runtime boundary of one Product.
 |---|---|
 | DeploymentId | UUID/GUID primary key; permanent and immutable |
 | ProductId | Required FK to Product |
-| DeploymentCode | Required canonical code, maximum 64 characters, unique within Product |
-| DeploymentType | Required immutable SaaS or OnPremises |
-| State | Active or Inactive |
+| DeploymentCode | Required canonical code, maximum 64 characters, unique within Product; editable only while Draft and immutable after publication |
+| DeploymentType | Required immutable SaaS or OnPremises from creation |
+| State | Draft, Active or Inactive |
 | Version | Optimistic concurrency token |
 
-A Deployment belongs to exactly one Product. Its Product cannot be changed after creation. Each SaaS Product has exactly one shared SaaS Deployment; that Deployment serves multiple Tenants of the Product. An On-Premises Product may have multiple independent Deployments, one per customer installation. DeploymentType determines profile/cardinality rules and cannot be converted. An inactive Deployment cannot admit new associations or activations; its history remains. A Deployment with related records is not physically deleted.
+A Deployment is created in Draft. Its ProductId and DeploymentType are immutable from creation; DeploymentCode may be changed only while Draft and becomes permanently immutable at publication. Publication is an explicit Draft → Active transition and is allowed only while the owning Product is Active; Application validates this condition in the same transaction. A Draft Deployment cannot admit Tenant associations or activations. A Deployment can be published only once and cannot return to Draft. Active → Inactive and Inactive → Active are explicit audited transitions; reactivation requires the owning Product to be Active. Each SaaS Product has exactly one SaaS Deployment across all lifecycle states; that Deployment serves multiple Tenants of the Product. An On-Premises Product may have multiple independent Deployments, one per customer installation. For initial On-Premises installation, creation of the Deployment, local Tenant and exclusive association, and publication of the Deployment are committed atomically. DeploymentType determines profile/cardinality rules and cannot be converted. An inactive Deployment cannot admit new associations or activations; its history remains. A Deployment with related records is not physically deleted.
 
 ### 4.3 Tenant
 
@@ -186,7 +188,7 @@ DeploymentTenant is the operational association between one Deployment and one T
 | State | Active or Inactive |
 | Version | Optimistic concurrency token |
 
-The pair (DeploymentId, TenantId) is unique in both profiles. ProductId is stored on the association so composite foreign keys can enforce that the referenced Deployment and commercial contract belong to the same Product and catalogue. The association is not physically deleted; state changes and history are audited.
+Only an Active Deployment may participate in an active DeploymentTenant association. Draft Deployments cannot receive operational Tenant associations. The pair (DeploymentId, TenantId) is unique in both profiles. ProductId is stored on the association so composite foreign keys can enforce that the referenced Deployment and commercial contract belong to the same Product and catalogue. The association is not physically deleted; state changes and history are audited.
 
 **SaaS rules**
 
@@ -656,8 +658,8 @@ Provider parity must be demonstrated by integration tests against each supported
 
 ## 16. Design-to-implementation boundary
 
-Issue #8 approves this logical relational design only. It does not authorize implementation of entities, EF Core configurations, migrations, seed data, repositories, endpoints, authentication, storage provider SDKs or operational workers as part of documentation consolidation.
+Issue #8 approves the logical relational design; implementation is a separate, incremental phase and has now started. The first completed Domain increment implements Product and Deployment aggregates, canonical business codes, Draft/Active/Inactive lifecycle transitions, explicit publication, immutable codes after publication, and optimistic version increments. This does not imply that the remaining model is implemented.
 
-The next implementation work must be decomposed into independently testable increments. Each increment follows **TEST → RED → Source → GREEN → Coverage**. Tests must assert business and relational invariants, not merely exercise mapping code or inflate coverage.
+The remaining implementation must be decomposed into independently testable increments. Each increment follows **TEST → RED → Source → GREEN → Coverage**. Tests must assert business and relational invariants, not merely exercise mapping code or inflate coverage.
 
-Provider-specific migration design and parity conventions remain in Issue #9. Before implementation, the team must review the model for completeness and consistency, then derive test increments from this document and related functional specifications.
+Remaining work includes the other Domain aggregates and invariants, Application use cases and transaction orchestration, Infrastructure persistence mappings/repositories, provider-specific migrations, external storage adapters/workers, API contracts and provider parity verification. Provider-specific migration design and parity conventions remain in Issue #9.

@@ -1,7 +1,7 @@
 # Functional Model and Lifecycle
 
-**Document version:** 1.0.13
-**Status:** Issue #4 functional decisions approved; Issue #6 decisions 1–7 approved; Issue #8 provider-neutral relational model approved; technical contracts and provider-specific implementation remain open
+**Document version:** 1.0.14
+**Status:** Issue #4 functional decisions approved; Issue #6 decisions 1–7 approved; Issue #8 provider-neutral relational model approved; Product/Deployment publication lifecycle implementation underway; provider-specific implementation remains open
 **Last updated:** 2026-12-23
 
 ## Document revision history
@@ -22,6 +22,7 @@
 | 1.0.11 | 2026-12-23 | Aligned conceptual entity design status with the approved Issue #8 provider-neutral relational model and linked its authoritative specification. |
 | 1.0.12 | 2026-12-23 | Clarified that Issue #8 owns the approved provider-neutral logical identifiers and constraints while Issue #9 owns provider-specific physical mapping and migrations. |
 | 1.0.13 | 2026-12-23 | Added the approved initial-registration evidence-storage lifecycle: RegistrationReference ownership before Tenant creation and audited transactional Tenant assignment. |
+| 1.0.14 | 2026-12-23 | Added the explicit Product and Deployment preparation/publication lifecycle, immutable post-publication codes, and operational restrictions for Draft catalogue records. |
 
 ## Functional responsibility
 
@@ -38,6 +39,16 @@ The service owns the central SaaS company catalogue and the Tenant–Product con
 - Product, Deployment and Tenant are distinct identity dimensions. Their approved relationships and cardinalities are defined below; provider-neutral identifiers and relational constraints are approved in Issue #8, provider-specific mapping belongs to Issue #9, and runtime isolation enforcement remains with its owning technical/security issues.
 
 ## Approved Product, Deployment and Tenant model — Issue #4
+
+### Product and Deployment preparation/publication lifecycle
+
+- Product and Deployment records are created in `Draft`; creation does not make them operational or selectable.
+- Publishing is an explicit, audited `Draft` → `Active` transition. A published record cannot return to `Draft`.
+- ProductCode and DeploymentCode may be changed only while their records are Draft; publication makes each code immutable. Product Name and Description remain editable after publication.
+- ProductId and DeploymentType are immutable from Deployment creation. A Deployment may be published only while its owning Product is Active.
+- Draft Products cannot receive contracts, Deployments, associations or activations. Draft Deployments cannot receive Tenant associations or activations.
+- Published records may be explicitly deactivated and reactivated. Reactivation of a Deployment requires its Product to be Active. Publication, deactivation and reactivation are audited and versioned.
+- On-Premises installation publishes its Deployment in the same local transaction that creates the protected Tenant and exclusive association.
 
 ### SaaS tenant catalogue and product subscriptions
 
@@ -190,8 +201,8 @@ The reverse cardinality from an On-Premises Tenant to its installations is not c
 
 | Concept | Meaning | Design status |
 |---|---|---|
-| Product | A KUKULCAN application that a company may contract | Identity, state and provider-neutral relational representation approved in Issue #8 |
-| Deployment | One shared deployment per SaaS product, or an independent On-Premises installation | Type, identity, state and provider-neutral relational representation approved in Issue #8 |
+| Product | A KUKULCAN application that a company may contract | Draft/Active/Inactive lifecycle, explicit publication and post-publication ProductCode immutability implemented in Domain; provider-neutral relational representation approved in Issue #8 |
+| Deployment | One shared deployment per SaaS product, or an independent On-Premises installation | Draft/Active/Inactive lifecycle, explicit publication, immutable post-publication DeploymentCode and immutable ProductId/DeploymentType implemented in Domain; provider-neutral relational representation approved in Issue #8 |
 | Tenant | A company with one global identity in the central SaaS catalogue; one installation-specific identity On-Premises | Identity boundaries and provider-neutral relational representation approved in Issues #5 and #8 |
 | Tenant–Product contract | Explicit relationship and independent validity periods indicating which products a company has contracted | Functional lifecycle and provider-neutral contract/period model approved in Issues #4 and #8 |
 | Location-change request | Tenant request requiring KUKULCAN authorization | Functional lifecycle approved; request/target persistence model approved in Issue #8 |

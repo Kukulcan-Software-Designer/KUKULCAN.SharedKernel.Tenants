@@ -1,7 +1,7 @@
 # Data Model and Persistence
 
-**Document version:** 1.0.13
-**Status:** Issue #8 provider-neutral relational model approved and consolidated; provider-specific schema/migrations remain assigned to Issue #9
+**Document version:** 1.0.15
+**Status:** Issue #8 provider-neutral relational model approved and consolidated; Product/Deployment Domain lifecycle implementation underway; provider-specific schema/migrations remain assigned to Issue #9
 **Last updated:** 2026-12-23
 
 ## Database providers
@@ -27,7 +27,7 @@ SaaS consumers access tenant catalogue information exclusively through the Tenan
 
 ## Approved relational design — Issue #8
 
-The authoritative provider-neutral model is documented in [09-PROVIDER-NEUTRAL-TENANT-RELATIONAL-MODEL.md](09-PROVIDER-NEUTRAL-TENANT-RELATIONAL-MODEL.md). It consolidates the 66 numbered approved Issue #8 decisions and the subsequent approved clarifications on initial-registration evidence storage, conditional ContractPeriod calendar references, ActorReference persistence, immutable evidence-retention policy versioning, primary evidence-storage location tracking and explicit linkage from disposal, migration and replica records to their exact external storage operations.
+The authoritative provider-neutral model is documented in [09-PROVIDER-NEUTRAL-TENANT-RELATIONAL-MODEL.md](09-PROVIDER-NEUTRAL-TENANT-RELATIONAL-MODEL.md). It consolidates the 66 numbered approved Issue #8 decisions and the subsequent approved clarifications on initial-registration evidence storage, conditional ContractPeriod calendar references, ActorReference persistence, immutable evidence-retention policy versioning, primary evidence-storage location tracking explicit linkage from disposal, migration and replica records to their exact external storage operations, and the Product/Deployment publication lifecycle. Product and Deployment are created as Draft; explicit publication activates them and freezes their business codes. Draft records cannot participate in operational relationships. Domain implementation has started; persistence mappings and migrations remain pending.
 
 The specification defines:
 - Separate SaaS central and On-Premises local catalogue profiles.
@@ -41,7 +41,7 @@ The specification defines:
 
 For initial SaaS registration, evidence storage operations may be recorded before Tenant creation: RegistrationReference is the ownership context while TenantId is null. Approval creates the Tenant, links the request and RegistrationReference, and assigns TenantId to the related operations atomically and audibly; RegistrationReference remains immutable provenance. The exact constraints and recovery rules are defined in the relational model.
 
-Retention-policy rule changes create new immutable EvidenceRetentionPolicyVersion records; historical exceptions and evaluations continue to reference the exact versions used. The model is approved at the logical design level. It does not claim that entities, EF Core mappings, database objects, migrations, repositories, storage adapters or runtime behavior have been implemented.
+Retention-policy rule changes create new immutable EvidenceRetentionPolicyVersion records; historical exceptions and evaluations continue to reference the exact versions used. Product and Deployment Domain aggregates are implemented as the first test-driven increment, including canonical codes, Draft/Active/Inactive lifecycle, explicit publication and post-publication code immutability. Other Domain aggregates, Application use cases, EF Core mappings, database objects, migrations, repositories, storage adapters and remaining runtime behavior are not yet implemented.
 
 ## Integrity and provider parity
 
@@ -51,7 +51,7 @@ Provider mappings may differ in physical UUID, Unicode, JSON, timestamp, filtere
 
 ## Transactions and external storage
 
-Catalogue mutations, optimistic concurrency and their audit events commit atomically in one local relational transaction. Contract changes and affected operational associations are coordinated transactionally. Initial On-Premises installation creates its Deployment, local Tenant and protected association atomically.
+Catalogue mutations, optimistic concurrency and their audit events commit atomically in one local relational transaction. Contract changes and affected operational associations are coordinated transactionally. Initial On-Premises installation creates its Deployment, local Tenant and protected association and publishes the Deployment atomically.
 
 Evidence binaries remain outside the relational database. Durable storage-operation records are committed relationally; external storage calls run outside open relational transactions and are recovered through idempotent processing/reconciliation. No distributed transaction is assumed.
 
@@ -69,4 +69,4 @@ Connection strings and credentials are supplied by deployment configuration or s
 
 ## Not yet implemented
 
-Issue #8 has approved the logical relational design only. Provider-specific schema/migration conventions, concrete EF Core mappings, DDL and cross-provider migration verification remain assigned to Issue #9. No tenant schema or migration implementation is claimed by this document.
+The first test-driven Domain increment has implemented Product and Deployment aggregates and their publication lifecycle. Remaining catalogue/evidence aggregates, Application orchestration, concrete EF Core mappings, repositories, DDL, provider-specific migrations and cross-provider migration verification are not yet implemented. Provider-specific schema/migration conventions and parity verification remain assigned to Issue #9. No tenant schema or migration implementation is claimed by this document.

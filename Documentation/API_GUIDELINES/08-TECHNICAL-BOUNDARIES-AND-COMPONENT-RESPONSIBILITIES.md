@@ -1,7 +1,7 @@
 # Technical Boundaries and Component Responsibilities
 
-**Document version:** 1.0.1
-**Status:** Issue #7 — 22 decisions consolidated; AC1, AC2 and AC3 verified at the documented dependency-boundary level
+**Document version:** 1.0.2
+**Status:** Issue #7 — 22 decisions consolidated; Issue #8 Domain source organization convention documented; AC1, AC2 and AC3 verified at the documented dependency-boundary level
 **Last updated:** 2026-12-23
 **Scope:** Architecture and technical responsibilities only. This document does not authorize implementation.
 
@@ -11,6 +11,7 @@
 |---|---|---|
 | 1.0.0 | 2026-12-23 | Establishes the 20 approved Issue #7 technical decisions and maps the Issue acceptance criteria to documentary evidence. |
 | 1.0.1 | 2026-12-23 | Aligns provider configuration with the published DatabaseProvider enum, removes the unnecessary Application → SharedKernel package reference, and records the two reconciliation decisions. |
+| 1.0.2 | 2026-12-23 | Defines the Domain source organization convention: aggregate entities under Entities by subdomain, value objects under ValueObjects, and enumerations under Enums. |
 
 ## 1. Purpose and scope
 
@@ -79,6 +80,14 @@ The graph describes compile-time dependency direction, not runtime call directio
 - Owns business concepts, invariants, business rules and valid state transitions.
 - Remains independent of transport, persistence, Infrastructure and external services.
 - Does not depend on JWT, HTTP claims, authentication mechanisms or presentation text.
+
+**Domain source organization**
+
+- Aggregate roots and other Domain entities are placed under `Entities`, grouped by business subdomain. For example: `Entities/Products` and `Entities/Deployments`.
+- Value objects are placed under `ValueObjects`, grouped by the same subdomain. For example: `ValueObjects/Products/ProductCode.cs` and `ValueObjects/Deployments/DeploymentCode.cs`.
+- Enumerations are placed under `Enums`, grouped by the same subdomain. For example: `Enums/Products` and `Enums/Deployments`.
+- Namespaces follow the folder structure. An entity's supporting value objects and enumerations are referenced explicitly; their placement does not make them entities.
+- Domain entities must not be confused with Infrastructure persistence entities. Persistence representations remain exclusively in Infrastructure.
 
 ### 3.4 Infrastructure
 

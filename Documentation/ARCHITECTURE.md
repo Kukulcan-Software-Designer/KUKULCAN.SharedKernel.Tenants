@@ -1,7 +1,7 @@
 # Architecture and Deployment Model
 
-**Document version:** 1.0.19
-**Status:** M1 principles A1–A7, Issue #7 technical boundaries and Issue #8 provider-neutral relational model (including initial-registration evidence storage, conditional ContractPeriod calendar references, ActorReference persistence, immutable evidence-retention policy versions, primary evidence-storage location tracking, operation-to-location foreign keys, disposal-execution linkage, migration copy/verification operation linkage and replica copy/verification operation linkage, and complete physical-copy disposal inventory) approved; provider-specific migrations and runtime implementation remain pending
+**Document version:** 1.0.20
+**Status:** M1 principles A1–A7, Issue #7 technical boundaries and Issue #8 provider-neutral relational model approved; Product/Deployment Domain publication lifecycle implementation underway; provider-specific migrations remain pending
 **Last updated:** 2026-12-23
 
 ## Document revision history
@@ -27,6 +27,7 @@
 | 1.0.17 | 2026-12-23 | Added the approved append-only inventory of all physical evidence copies for disposal authorizations, including storage-operation blocking, reconciliation and per-copy execution. |
 | 1.0.18 | 2026-12-23 | Enforced one active disposal authorization per evidence version and exact same-target/version/location Dispose operation linkage; clarified immutable target identity and audited progress. |
 | 1.0.19 | 2026-12-23 | Clarified composite authorization/target evidence-version integrity and provider-equivalent conditional uniqueness for active authorizations and Dispose operations. |
+| 1.0.20 | 2026-12-23 | Aligned architecture status with the approved Product/Deployment Draft-to-Active publication lifecycle and the start of Domain implementation. |
 
 ## Approved architectural decisions
 
