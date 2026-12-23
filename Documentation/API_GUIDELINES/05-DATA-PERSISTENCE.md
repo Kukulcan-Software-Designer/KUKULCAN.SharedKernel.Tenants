@@ -1,6 +1,6 @@
 # Data Model and Persistence
 
-**Document version:** 1.0.2
+**Document version:** 1.0.13
 **Status:** Issue #8 provider-neutral relational model approved and consolidated; provider-specific schema/migrations remain assigned to Issue #9
 **Last updated:** 2026-12-23
 
@@ -11,6 +11,8 @@ The solution supports Microsoft SQL Server, MySQL and PostgreSQL. Provider parit
 ## Persistence boundaries
 
 KUKULCAN.SharedKernel.Database is the shared persistence foundation. Concrete EF Core providers and provider-specific migrations remain explicit in the consuming solution. The Tenants database is owned and operated by the independent central SaaS service.
+
+External evidence-storage operations persist a required foreign key to the exact `EvidenceStorageLocation` used as their destination. The provider and logical location codes are retained as immutable operation-time snapshots for historical traceability; they do not replace the foreign key. The referenced location and evidence version must belong to the same catalogue.
 
 SaaS consumers access tenant catalogue information exclusively through the Tenants HTTP API. They must not reference Tenants persistence assemblies, connect to its database, reuse its credentials or query its tables directly. This preserves the central catalogue as the sole authority and prevents bypassing API authorization, invariants, auditing and compatibility guarantees.
 
@@ -25,19 +27,21 @@ SaaS consumers access tenant catalogue information exclusively through the Tenan
 
 ## Approved relational design — Issue #8
 
-The authoritative provider-neutral model is documented in [09-PROVIDER-NEUTRAL-TENANT-RELATIONAL-MODEL.md](09-PROVIDER-NEUTRAL-TENANT-RELATIONAL-MODEL.md). It consolidates the 66 approved Issue #8 decisions.
+The authoritative provider-neutral model is documented in [09-PROVIDER-NEUTRAL-TENANT-RELATIONAL-MODEL.md](09-PROVIDER-NEUTRAL-TENANT-RELATIONAL-MODEL.md). It consolidates the 66 numbered approved Issue #8 decisions and the subsequent approved clarifications on initial-registration evidence storage, conditional ContractPeriod calendar references, ActorReference persistence, immutable evidence-retention policy versioning, primary evidence-storage location tracking and explicit linkage from disposal, migration and replica records to their exact external storage operations.
 
 The specification defines:
 - Separate SaaS central and On-Premises local catalogue profiles.
 - Product, Deployment, Tenant, DeploymentTenant and TenantProductContract/ContractPeriod.
 - Legal identity/location versions and territorial calendar versions.
-- Append-only AuditEvent and ActorReference.
+- Append-only AuditEvent and ActorReference persisted as immutable snapshots of ActorType, ActorId, ActorSource and optional DisplayReference; no external identity foreign keys.
 - TenantRequest, RegistrationReference, TenantRequestTarget, TenantEvidence and TenantEvidenceVersion.
-- Retention policies, exceptions, evaluations, disposal authorization and execution.
-- External storage locations, operations, migrations and replicas.
+- Stable EvidenceRetentionPolicy identities and immutable EvidenceRetentionPolicyVersion records; exceptions and evaluations reference exact versions; disposal authorization and execution.
+- External storage locations, operations, migrations and replicas; TenantEvidenceVersion.PrimaryStorageLocationId identifies the current verified primary, is nullable only before a verified primary copy exists, and becomes required once the evidence version is available. Replicas remain separate, use Replica-purpose locations and cannot share the current primary location. EvidenceDisposalAuthorization covers every extant physical copy through immutable, append-only EvidenceDisposalTarget records; each target is linked to one exact EvidenceDisposalExecution and Dispose operation. EvidenceStorageMigration and EvidenceStorageReplica retain exact Upload/copy and Verify operation references. Composite integrity preserves evidence-version and location consistency.
 - UUID/GUID identity, provider-neutral types, temporal constraints, optimistic concurrency, FKs, uniqueness and index requirements.
 
-The model is approved at the logical design level. It does not claim that entities, EF Core mappings, database objects, migrations, repositories, storage adapters or runtime behavior have been implemented.
+For initial SaaS registration, evidence storage operations may be recorded before Tenant creation: RegistrationReference is the ownership context while TenantId is null. Approval creates the Tenant, links the request and RegistrationReference, and assigns TenantId to the related operations atomically and audibly; RegistrationReference remains immutable provenance. The exact constraints and recovery rules are defined in the relational model.
+
+Retention-policy rule changes create new immutable EvidenceRetentionPolicyVersion records; historical exceptions and evaluations continue to reference the exact versions used. The model is approved at the logical design level. It does not claim that entities, EF Core mappings, database objects, migrations, repositories, storage adapters or runtime behavior have been implemented.
 
 ## Integrity and provider parity
 
@@ -50,6 +54,14 @@ Provider mappings may differ in physical UUID, Unicode, JSON, timestamp, filtere
 Catalogue mutations, optimistic concurrency and their audit events commit atomically in one local relational transaction. Contract changes and affected operational associations are coordinated transactionally. Initial On-Premises installation creates its Deployment, local Tenant and protected association atomically.
 
 Evidence binaries remain outside the relational database. Durable storage-operation records are committed relationally; external storage calls run outside open relational transactions and are recovered through idempotent processing/reconciliation. No distributed transaction is assumed.
+
+Evidence disposal execution records a required foreign key to the exact durable `EvidenceStorageOperation` of type `Dispose`, which itself must reference the exact `EvidenceDisposalTarget` being disposed. Dispose operations require `EvidenceDisposalTargetId`; Upload/Verify operations must leave it null. The operation, target and execution must reference the same `TenantEvidenceVersion` and `EvidenceStorageLocation`; one target has at most one durable Dispose operation and one execution identity. At most one Pending/Approved authorization may exist per evidence version. Retries recover the same durable operation/execution identity idempotently. Provider mappings enforce same-version and same-location integrity through composite candidate keys/foreign keys or equivalent transactional constraints. Target identity fields are immutable while progress is audited.
+
+Each `EvidenceStorageMigration` also retains required foreign keys to its exact `Upload`/copy and `Verify` operations. Both operations must belong to the migration's `TenantEvidenceVersion` and reference its target `EvidenceStorageLocation`; composite keys/foreign keys or equivalent provider constraints enforce the evidence-version, target-location and operation-type match.
+
+Each `EvidenceStorageReplica` retains required foreign keys to its exact `Upload`/copy and `Verify` operations. The copy operation must be of type `Upload`, the verification operation must be of type `Verify`, and both must belong to the replica's `TenantEvidenceVersion` and reference its exact `EvidenceStorageLocation`. Each operation reference is unique to one replica. Composite keys/foreign keys or equivalent provider constraints enforce the evidence-version, destination-location and operation-type match.
+
+Evidence disposal is coordinated by an immutable, append-only inventory of physical copies. A request blocks new copy/replica-creation/migration operations for that evidence version; existing operations that may create or move copies must be completed or reconciled before approval. Each EvidenceDisposalTarget identifies one exact object by its logical storage location and opaque object reference. A composite FK guarantees its evidence version matches the authorization; conditional uniqueness guarantees one active authorization per version and one Dispose operation per target without imposing provider-specific null semantics. Reconciliation may append newly discovered targets without changing prior entries. Each target has at most one durable execution and exact Dispose operation; partial successes are retained, and the authorization completes only after every target in the reconciled inventory succeeds. The detailed relational constraints are authoritative in the provider-neutral model.
 
 ## Configuration and secrets
 

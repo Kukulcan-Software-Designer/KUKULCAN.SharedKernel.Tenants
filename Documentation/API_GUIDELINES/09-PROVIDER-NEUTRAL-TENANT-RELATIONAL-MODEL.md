@@ -1,8 +1,8 @@
 # Provider-Neutral Tenant Relational Model
 
-**Document version:** 1.0.4
+**Document version:** 1.0.16
 
-**Status:** Issue #8 — approved decisions 1–66 consolidated; implementation and provider migrations not yet started
+**Status:** Issue #8 — approved decisions 1–66 and subsequent clarifications on initial-registration evidence storage, temporal/calendar references, immutable actor and retention-policy version snapshots, evidence storage locations and operation linkages, and complete physical-copy disposal inventory consolidated; implementation and provider migrations not yet started
 
 **Last updated:** 2026-12-23
 
@@ -15,10 +15,22 @@
 | 1.0.2 | 2026-12-23 | Made TenantLocation structured address fields and canonical code scope explicit in the logical model. |
 | 1.0.3 | 2026-12-23 | Aligned ContractPeriod persistence with functional natural-date semantics and retained the applicable location/calendar versions for historical reconstruction. |
 | 1.0.4 | 2026-12-23 | Made the Tenant and territorial-calendar consistency rules for ContractPeriod's historical location/calendar references explicit. |
+| 1.0.5 | 2026-12-23 | Defined pre-Tenant evidence storage ownership through RegistrationReference, transactional Tenant assignment, immutability, audit and recovery constraints. |
+| 1.0.6 | 2026-12-23 | Made ContractPeriod calendar references conditional: required for grace periods and optional for ordinary contractual periods, while retaining the mandatory historical location reference. |
+| 1.0.7 | 2026-12-23 | Defined ActorReference as an immutable persisted snapshot of its complete actor identity components across audit, request and evidence records. |
+| 1.0.8 | 2026-12-23 | Separated stable EvidenceRetentionPolicy identity from immutable EvidenceRetentionPolicyVersion records and made exceptions/evaluations reference exact versions. |
+| 1.0.9 | 2026-12-23 | Materialized the current primary evidence-storage location on TenantEvidenceVersion, with verified-copy availability, explicit replica separation and audited verified location changes. |
+| 1.0.10 | 2026-12-23 | Required each EvidenceStorageOperation to reference its exact same-catalogue destination EvidenceStorageLocation and retained provider/location codes as immutable operation-time snapshots. |
+| 1.0.11 | 2026-12-23 | Linked EvidenceDisposalExecution to its exact Dispose EvidenceStorageOperation and enforced same-evidence-version integrity. |
+| 1.0.12 | 2026-12-23 | Linked each EvidenceStorageMigration to its exact Upload/copy and Verify operations at the target location, enforcing same-evidence-version and target-location integrity. |
+| 1.0.13 | 2026-12-23 | Linked each EvidenceStorageReplica to its exact Upload/copy and Verify operations at its replica location, enforcing same-evidence-version, same-location and operation-type integrity. |
+| 1.0.14 | 2026-12-23 | Added EvidenceDisposalTarget as an immutable, append-only and reconcilable inventory of every physical copy covered by a disposal authorization; defined storage-operation blocking, inventory closure and per-copy execution integrity. |
+| 1.0.15 | 2026-12-23 | Enforced one active disposal authorization per evidence version and exact EvidenceStorageOperation-to-target linkage, including conditional Dispose target requirements and immutable inventory identity with audited progress. |
+| 1.0.16 | 2026-12-23 | Made authorization-to-target evidence-version integrity explicit through a composite foreign key and defined provider-equivalent conditional uniqueness for active authorizations and Dispose-operation target references. |
 
 ## 1. Purpose, scope and normative status
 
-This document is the authoritative technical specification for GitHub Issue #8, **Design the provider-neutral tenant relational model**. It consolidates the 66 decisions approved for the issue. It defines the logical relational model, identifiers, cardinalities, integrity constraints, indexes, temporal rules, profile isolation and persistence behavior required before provider-specific migrations are designed.
+This document is the authoritative technical specification for GitHub Issue #8, **Design the provider-neutral tenant relational model**. It consolidates the 66 numbered decisions approved for the issue and the subsequent approved clarifications on evidence storage before initial Tenant creation, conditional ContractPeriod calendar references, ActorReference persistence, immutable evidence-retention policy versioning, primary evidence-storage location tracking and explicit relationships between storage migrations and replicas and their exact copy/verification operations. It defines the logical relational model, identifiers, cardinalities, integrity constraints, indexes, temporal rules, profile isolation and persistence behavior required before provider-specific migrations are designed.
 
 This is a design specification. Approval does not mean that entities, mappings, database objects, migrations, storage adapters, API endpoints or runtime behavior have been implemented. MUST, MUST NOT, SHOULD and MAY express requirement strength.
 
@@ -222,14 +234,14 @@ ContractPeriod records a distinct contractual period.
 | ContractPeriodId | UUID/GUID primary key |
 | TenantProductContractId | Required FK |
 | TenantLocationVersionId | Required FK to the location version applicable to this period |
-| TerritorialCalendarVersionId | Required FK to the calendar version applicable to this period |
+| TerritorialCalendarVersionId | Nullable FK; required when PeriodType is Grace and null when PeriodType is Ordinary |
 | ValidFromUtc / ValidUntilUtc | Semi-open UTC interval; end nullable |
 | PeriodType | Ordinary contractual period or grace period |
 | PeriodState | Scheduled, Effective, Grace, Expired or Cancelled |
 | CreatedAtUtc | UTC creation timestamp |
 | Version | Optimistic concurrency token |
 
-Functional contract start/end values remain natural dates in the Tenant's local date context, as specified by the Functional Model. Their relational boundaries are stored as UTC instants: ValidFromUtc is the instant at the beginning of the local start date; ValidUntilUtc is the instant at the beginning of the day after the last valid local date, preserving the semi-open interval. The referenced TenantLocationVersion preserves the applicable location/time-zone context, and TerritorialCalendarVersion preserves the calendar used for working-day calculations. Later location or calendar changes do not reinterpret historical periods. The referenced TenantLocationVersion must belong to the same Tenant as the TenantProductContract. The TerritorialCalendarVersion must be the applicable version referenced by that location version and must match its jurisdiction and territorial scope. Infrastructure validates these cross-entity references transactionally; a provider may additionally enforce them with composite foreign keys. Periods for the same Tenant–Product pair MUST NOT overlap, including periods attached to different successive or historical TenantProductContract records. This is a pair-wide temporal invariant, not merely a per-contract check. A finite end must be later than the start. A period is not overwritten to represent renewal, extension, cancellation or correction; a new historical record and audit event are created as required.
+Functional contract start/end values remain natural dates in the Tenant's local date context, as specified by the Functional Model. Their relational boundaries are stored as UTC instants: ValidFromUtc is the instant at the beginning of the local start date; ValidUntilUtc is the instant at the beginning of the day after the last valid local date, preserving the semi-open interval. The referenced TenantLocationVersion is mandatory for every period and preserves the applicable location/time-zone context. TerritorialCalendarVersionId is mandatory only when PeriodType is Grace, whose working-day calculation depends on a territorial calendar; it is nullable when PeriodType is Ordinary. When supplied, TerritorialCalendarVersion must be the applicable version referenced by that TenantLocationVersion and must match its jurisdiction and territorial scope. Later location or calendar changes do not reinterpret historical periods. The referenced TenantLocationVersion must belong to the same Tenant as the TenantProductContract. Infrastructure validates these cross-entity references transactionally; a provider may additionally enforce them with composite foreign keys. A period with PeriodType Grace without TerritorialCalendarVersionId is invalid; a period with PeriodType Ordinary must have TerritorialCalendarVersionId null. Periods for the same Tenant–Product pair MUST NOT overlap, including periods attached to different successive or historical TenantProductContract records. This is a pair-wide temporal invariant, not merely a per-contract check. A finite end must be later than the start. A period is not overwritten to represent renewal, extension, cancellation or correction; a new historical record and audit event are created as required.
 
 Approved period states are Scheduled, Effective, Grace, Expired and Cancelled. Grace counts as effective for SaaS selector eligibility. Expired and Cancelled periods cannot authorize a new operational activation. Expiry may be derived from UTC time and validity rules; it does not require bulk state updates. Historical periods are not reactivated or retrospectively changed.
 
@@ -303,7 +315,10 @@ AuditEvent is a common append-only physical table for catalogue and evidence-rel
 | SequenceNumber | Monotonic sequence within aggregate |
 | EventType | Stable event classification |
 | OccurredAtUtc | UTC event time |
-| ActorId | Stable actor identity/reference |
+| ActorType | Required Human, Service or System classification |
+| ActorId | Required stable actor identity/reference |
+| ActorSource | Required identity-origin/system reference |
+| DisplayReference | Optional descriptive snapshot; not an identity key |
 | Reason | Reason or justification |
 | PreviousValues / NewValues | Validated normalized JSON snapshots/deltas |
 
@@ -319,9 +334,9 @@ PreviousValues and NewValues contain valid, normalized JSON. UUIDs use canonical
 
 ### 8.3 ActorReference
 
-Audit and request/evidence workflows use an ActorReference with ActorType Human, Service or System; stable ActorId; ActorSource; and optional DisplayReference.
+Audit, request and evidence workflows persist ActorReference as a value object composed of ActorType (Human, Service or System), ActorId, ActorSource and optional DisplayReference. Each owning record stores all four components; DisplayReference may be null. In AuditEvent these are explicit columns. In records containing named actor roles, such as RequestedBy and ResolvedBy, each role persists its own component set (for example, RequestedByActorType, RequestedByActorId, RequestedByActorSource and nullable RequestedByDisplayReference). The same rule applies to evidence upload/review actors and lifecycle/disposal transitions.
 
-Tenants does not store authentication credentials or become a user/identity provider. Human identity is supplied through the approved HostAuth integration. Service and System actors remain distinguishable. Historical actor references remain stable.
+Every persisted ActorReference is an immutable snapshot of the actor identity and origin at the time it is recorded. Later changes in HostAuth or another identity source do not rewrite historical values. ActorReference is not a user entity or a foreign key to an external identity store; no credentials, user table or external identity FK is introduced. Tenants does not store authentication credentials or become a user/identity provider. Human identity is supplied through the approved HostAuth integration. Service and System actors remain distinguishable.
 
 ## 9. Registration requests and evidence
 
@@ -331,6 +346,7 @@ TenantRequest represents registration or administrative work.
 
 - UUID/GUID TenantRequestId.
 - Nullable TenantId for initial registration; required once linked to an existing Tenant.
+- RegistrationReference FK, required for an initial registration request and null for requests opened against an existing Tenant.
 - RequestType, RequestStatus, submitted/resolved UTC dates.
 - RequestedBy and ResolvedBy ActorReferences, reason and resolution reason.
 - Optimistic Version.
@@ -338,7 +354,7 @@ TenantRequest represents registration or administrative work.
 
 An initial request exists before a Tenant is created. At most one open request of the same type may exist for a Tenant. Open states are Draft, Submitted, UnderReview and PendingInformation; terminal states are Approved, Rejected and Cancelled.
 
-For initial registration where TenantId is null, RegistrationReference supplies the stable correlation identity and enforces at most one active initial request for that reference. A provider-equivalent conditional uniqueness mechanism is required.
+For initial registration where TenantId is null, RegistrationReference supplies the stable correlation identity and enforces at most one active initial request for that reference. A provider-equivalent conditional uniqueness mechanism is required. When the request is approved, the resulting Tenant is created and linked to the same RegistrationReference in the approval transaction; the reference remains immutable as the permanent provenance of that registration.
 
 Allowed transitions:
 
@@ -354,7 +370,14 @@ A resubmission after a terminal outcome creates a new request ID. Each transitio
 
 ### 9.2 RegistrationReference
 
-RegistrationReference is an independent permanent UUID/GUID for an initial registration process. It remains stable for the process lifetime, is referenced by the initial TenantRequest and, on approval, is linked to the resulting TenantId. It is not a substitute for Tenant identity. Its uniqueness scope is the relevant catalogue/profile.
+RegistrationReference is a logical relational entity in the applicable catalogue/profile representing one initial registration process.
+
+| Attribute | Rule |
+|---|---|
+| RegistrationReference | UUID/GUID primary key; permanent and immutable |
+| TenantId | Nullable FK to Tenant; populated only when the initial request is approved and the Tenant is created; immutable once assigned |
+
+The initial TenantRequest has a required FK to RegistrationReference. EvidenceStorageOperation records created for that initial request also reference the same RegistrationReference. On approval, RegistrationReference.TenantId, TenantRequest.TenantId and the TenantId of every related EvidenceStorageOperation are set to the newly created TenantId in the same local transaction. The reference remains stable for the process lifetime and is retained on related storage operations as provenance. It is not a substitute for Tenant identity. Its uniqueness scope is the relevant catalogue/profile. A candidate key on (RegistrationReference, TenantId) supports provider-neutral composite integrity where applicable. Infrastructure also verifies transactionally that the request's TenantId, when populated, equals RegistrationReference.TenantId.
 
 ### 9.3 TenantRequestTarget
 
@@ -366,7 +389,7 @@ The target reference is validated transactionally by Infrastructure. Approval re
 
 Evidence metadata is relational; binary content is held outside the relational database.
 
-TenantEvidence has UUID/GUID TenantEvidenceId, FK to TenantRequest and evidence classification. TenantEvidenceVersion has UUID/GUID TenantEvidenceVersionId, parent evidence FK, version number, FileReference, original filename, media type, size, ContentHash, upload timestamp/actor, review metadata and applicable retention-policy version.
+TenantEvidence has UUID/GUID TenantEvidenceId, FK to TenantRequest and evidence classification. TenantEvidenceVersion has UUID/GUID TenantEvidenceVersionId, parent evidence FK, version number, FileReference, original filename, media type, size, ContentHash, upload timestamp/actor, review metadata, applicable EvidenceRetentionPolicyVersion reference and nullable PrimaryStorageLocationId FK to EvidenceStorageLocation. PrimaryStorageLocationId remains null while no verified primary copy exists; it becomes mandatory when the evidence version is made available. The referenced location must have StoragePurpose Primary and belong to the same catalogue. This FK identifies the current primary location; historical source/target locations remain recorded by EvidenceStorageMigration.
 
 - Evidence identity and binary version are distinct.
 - New content creates a new immutable version; prior versions are never overwritten.
@@ -375,6 +398,7 @@ TenantEvidence has UUID/GUID TenantEvidenceId, FK to TenantRequest and evidence 
 - Each version has an independent file reference and content hash.
 - Binary content is not stored in the relational database.
 - Retention, privacy, legal hold and disposition apply to each version.
+- Evidence may be submitted and stored while its initial registration request has no TenantId. Its ownership at that stage is established by the TenantRequest and its RegistrationReference, not by a provisional or fabricated TenantId.
 
 Review status is separate from preservation status and functional validity:
 - Review: PendingReview, Accepted, Rejected.
@@ -383,23 +407,49 @@ Review status is separate from preservation status and functional validity:
 
 Legal Hold blocks disposition. PendingDisposal requires retention eligibility and absence of blockers. Disposed preserves metadata, hash and traceability even if the binary no longer exists. Every status change is audited.
 
+### 9.5 Initial-registration evidence ownership
+
+Evidence and its external-storage operations may be created before the initial Tenant exists. During this phase, TenantRequest/RegistrationReference is the authoritative ownership context; TenantId MUST remain null and MUST NOT be fabricated. EvidenceStorageOperation retains a required reference to the exact TenantEvidenceVersion and a RegistrationReference identifying the initial registration.
+
+Approval performs one local relational transaction that creates the Tenant, links TenantRequest and RegistrationReference to the resulting TenantId, assigns that TenantId to every related EvidenceStorageOperation, increments affected optimistic versions and records the audit events. The RegistrationReference remains on those operations unchanged as provenance. The assignment is one-way: once TenantId is populated it cannot be cleared, changed or transferred.
+
+If approval fails, none of the Tenant creation, request linkage or operation ownership assignments is committed. If an external storage action is pending, running or failed at approval time, its durable operation record remains recoverable; the worker resolves the current ownership context before its next external side effect. Approval does not falsely mark an external storage action as completed.
+
+A rejected or cancelled initial request does not delete its evidence or storage-operation history. Retention, Legal Hold, authorization and disposal rules continue to govern the binary objects and their relational metadata. Before Tenant creation, access is isolated by RegistrationReference and the exact request/evidence chain; after creation, the same records are additionally bound to the resulting TenantId. A shared physical storage location MUST NOT permit cross-registration or cross-Tenant access.
+
 ## 10. Evidence retention and controlled disposition
 
 ### 10.1 EvidenceRetentionPolicy
 
-EvidenceRetentionPolicy is versioned and scoped: UUID/GUID policy identity, required canonical PolicyCode (maximum 64 characters) unique within catalogue, EvidenceType, RetentionDuration, RetentionTrigger, PolicyVersion, EffectiveFromUtc/EffectiveUntilUtc and Active/Inactive status.
+Evidence retention policy identity and policy versions are separate relational records.
 
-Scope may be catalogue, jurisdiction, EvidenceType and, where justified, Tenant-specific exception. The most specific compatible policy applies. Conflicting mandatory policies block disposition. Each evidence version preserves the exact policy version used and its eligibility calculation. Policy changes do not apply retroactively. Exceptions require explicit approval, reason, actor, validity and audit. No policy or exception can override a Legal Hold.
+**EvidenceRetentionPolicy** is the stable logical identity:
+- EvidenceRetentionPolicyId: UUID/GUID primary key.
+- PolicyCode: required canonical code, maximum 64 characters, unique within the catalogue; immutable after publication.
+- The identity record is retained while versions or historical references exist and is not physically deleted.
+
+**EvidenceRetentionPolicyVersion** is an immutable rule set:
+- EvidenceRetentionPolicyVersionId: UUID/GUID primary key.
+- EvidenceRetentionPolicyId: required FK to EvidenceRetentionPolicy.
+- PolicyVersionNumber: required monotonically increasing version number, unique within the policy.
+- EvidenceType, RetentionDuration and RetentionTrigger.
+- Scope definition: catalogue, jurisdiction, EvidenceType and, where justified, Tenant-specific scope.
+- EffectiveFromUtc and nullable EffectiveUntilUtc.
+- Status: Active or Inactive, with version state and effective interval retained historically.
+
+A change to any rule, scope, evidence type, retention trigger/duration or effective validity creates a new EvidenceRetentionPolicyVersion; a published version is never overwritten. The policy identity and PolicyCode remain stable across versions. A version must belong to exactly one policy and its validity must be coherent and non-overlapping with other applicable versions of that same policy.
+
+The most specific compatible policy applies. Conflicting mandatory policies block disposition. Each evidence version and each retention evaluation preserves references to the exact EvidenceRetentionPolicyVersion records used. Policy changes do not apply retroactively. Exceptions require explicit approval, reason, actor, validity and audit. No policy or exception can override a Legal Hold.
 
 ### 10.2 EvidenceRetentionException
 
-EvidenceRetentionException has UUID/GUID, references the policy version and TenantEvidenceVersion, and contains Type ExtendRetention or ShortenRetention, Reason, UTC validity interval, approver, creation timestamp and optimistic Version.
+EvidenceRetentionException has UUID/GUID, a required FK to the exact EvidenceRetentionPolicyVersionId and a required FK to TenantEvidenceVersion, and contains Type ExtendRetention or ShortenRetention, Reason, UTC validity interval, approver, creation timestamp and optimistic Version. It never references only the mutable policy identity.
 
 It does not modify the policy. Approval is explicit and audited. ShortenRetention cannot evade mandatory legal retention or Legal Hold. Expired exceptions remain historical records.
 
 ### 10.3 EvidenceRetentionEvaluation
 
-EvidenceRetentionEvaluation is an immutable record with UUID/GUID, evidence-version FK, evaluation UTC timestamp, status, optional EligibleForDisposalAtUtc, versioned policy/exception references, normalized evaluation details and ActorReference.
+EvidenceRetentionEvaluation is an immutable record with UUID/GUID, evidence-version FK, evaluation UTC timestamp, status, optional EligibleForDisposalAtUtc, exact EvidenceRetentionPolicyVersion references and exact versioned exception references, normalized evaluation details and ActorReference. Policy-version references identify the immutable rule sets actually evaluated, not merely their stable policy identities.
 
 Statuses: Eligible, BlockedByLegalHold, BlockedByPolicyConflict, NotYetEligible.
 
@@ -415,63 +465,97 @@ Evaluation is reproducible and never overwritten. Recalculation creates a new au
 
 ### 10.4 EvidenceDisposalAuthorization
 
-EvidenceDisposalAuthorization has UUID/GUID, FK to TenantEvidenceVersion and the EvidenceRetentionEvaluation used, status, request/approval dates and actors, reason and optimistic Version.
+EvidenceDisposalAuthorization has UUID/GUID, FK to TenantEvidenceVersion and the EvidenceRetentionEvaluation used, status, request/approval dates and actors, reason and optimistic Version. It exposes candidate key (EvidenceDisposalAuthorizationId, TenantEvidenceVersionId) for target-level same-version integrity. At most one authorization per TenantEvidenceVersion may be in Pending or Approved state; a provider-equivalent conditional uniqueness mechanism and transactional concurrency control prevent concurrent active authorizations. One authorization covers every physical copy of that exact evidence version that exists in any known storage location, including the current primary, replicas, archive copies and historical source copies retained after migrations. It is not limited to the current PrimaryStorageLocationId or current EvidenceStorageReplica rows.
 
 Statuses: Pending, Approved, Rejected, Executed, Revoked.
 
 - Creation requires an Eligible evaluation.
 - The approver must be authorized and different from the requester.
+- Creating the request immediately blocks new Upload/copy, replica-creation and migration operations for the evidence version. The block remains until the authorization reaches Rejected, Executed or Revoked.
+- Before approval, all already pending, in-progress or otherwise unresolved operations capable of creating or moving a physical copy must be completed or reconciled. The complete inventory must then be reconciled and closed before approval.
 - Before execution, revalidate Legal Hold, mandatory policies, exceptions and referenced versions.
-- Revoked or executed authorizations cannot be reused.
+- If reconciliation discovers an omitted physical copy, append a new target without changing or deleting existing targets, suspend further disposal execution, and reconcile the inventory again before resuming.
+- Revoked, rejected or executed authorizations cannot be reused.
 - Authorization does not itself delete binary content.
 - All transitions are audited.
 
-### 10.5 EvidenceDisposalExecution
+### 10.5 EvidenceDisposalTarget
 
-EvidenceDisposalExecution has UUID/GUID, FK to authorization and evidence version, status Pending/Succeeded/Failed, UTC timestamps, storage/execution references, failure reason and content hash.
+EvidenceDisposalTarget is an immutable inventory entry identifying one exact physical copy covered by an authorization. It has UUID/GUID EvidenceDisposalTargetId, required FKs to EvidenceDisposalAuthorization, TenantEvidenceVersion and EvidenceStorageLocation, an opaque StorageObjectReference snapshot identifying the exact object within that location, ContentHash, status and creation/audit metadata. The target's evidence version must equal the authorization's evidence version, enforced by a candidate key on (EvidenceDisposalAuthorizationId, TenantEvidenceVersionId) and a composite foreign key from the target. The location and object reference together identify the physical copy; ContentHash validates its content but is not a substitute for copy identity. StorageObjectReference contains no credentials or secrets and is preserved unchanged for historical traceability.
 
-- At most one successful execution per authorization.
-- Retries are idempotent.
-- Successful execution updates preservation status to Disposed.
-- If the external object is deleted but the relational update fails, reconciliation must complete the relational state without deleting the object again.
-- Execution affects only the referenced evidence version; it does not dispose other versions.
-- Execution is audited.
+A target is unique within its authorization by (EvidenceDisposalAuthorizationId, EvidenceStorageLocationId, StorageObjectReference). The identity and captured-copy fields of existing targets are never updated or deleted. The target lifecycle status may advance through its defined, audited states; this does not alter the captured inventory identity. Reconciliation may append targets for physical copies discovered later; it must not rewrite the inventory history. Targets cover all known extant copies, including copies at retired locations and historical migration source locations that still contain the object. A target records its disposal progress as Pending, InProgress, Succeeded, Failed or RequiresReconciliation.
+
+The inventory is considered closed for approval only after all known storage locations and all operations capable of creating/moving copies have been reconciled. A later discovery reopens reconciliation and suspends further execution until the appended target is accounted for. Verification of an existing copy may be used for reconciliation, provided it does not create or move a physical copy.
+
+### 10.6 EvidenceDisposalExecution
+
+EvidenceDisposalExecution has UUID/GUID, required FKs to exactly one EvidenceDisposalTarget, its TenantEvidenceVersion and the exact EvidenceStorageOperation that performs the external disposal, status Pending/Succeeded/Failed, UTC timestamps, storage/execution references, failure reason and content hash. Each target has at most one execution identity; each execution references exactly one target. The execution, target and operation must all identify the same TenantEvidenceVersion and EvidenceStorageLocation. The operation type must be Dispose. Composite candidate keys/FKs or equivalent enforceable provider mappings guarantee the evidence-version, location and operation-type matches. EvidenceDisposalAuthorization exposes candidate key (EvidenceDisposalAuthorizationId, TenantEvidenceVersionId), and EvidenceDisposalTarget references it through a composite FK. EvidenceDisposalTarget exposes candidate key (EvidenceDisposalTargetId, TenantEvidenceVersionId, EvidenceStorageLocationId); EvidenceStorageOperation exposes a corresponding candidate key (EvidenceStorageOperationId, EvidenceDisposalTargetId, TenantEvidenceVersionId, EvidenceStorageLocationId, OperationType), allowing the execution relationship to enforce the complete chain. EvidenceStorageOperationId and EvidenceDisposalTargetId are each unique in EvidenceDisposalExecution. Infrastructure validates the exact object reference, ownership context and destination before the external side effect.
+
+- One authorization may have multiple targets and therefore multiple executions, one per physical copy.
+- A target's retries reuse its same execution and durable Dispose operation identities idempotently; they do not create duplicate executions.
+- Successful execution marks only its target as Succeeded and records that exact copy as disposed.
+- The authorization becomes Executed only when every target in its reconciled inventory has a successful execution.
+- Partial failures preserve successful executions and their history; failed or unresolved targets prevent authorization completion.
+- If the external object is deleted but the relational update fails, reconciliation completes the relational state without deleting the object again.
+- Execution affects only the referenced physical copy and evidence version; it does not dispose other versions or copies implicitly.
+- Every target and execution transition is audited.
 
 ## 11. External evidence storage
 
 ### 11.1 EvidenceStorageLocation
 
-EvidenceStorageLocation identifies a logical storage destination: UUID/GUID identifier, immutable-after-first-use StorageProviderCode, StorageLocationCode unique within catalogue, StoragePurpose Primary/Replica/Archive, status Active/Inactive/Retired, CreatedAtUtc, optimistic Version and ConfigurationReference without secrets.
+EvidenceStorageLocation identifies a logical storage destination: UUID/GUID identifier, immutable-after-first-use StorageProviderCode, StorageLocationCode unique within catalogue, StoragePurpose Primary/Replica/Archive, status Active/Inactive/Retired, CreatedAtUtc, optimistic Version and ConfigurationReference without secrets. A TenantEvidenceVersion's PrimaryStorageLocationId, when populated, must reference a same-catalogue location whose StoragePurpose is Primary. It is nullable only before a verified primary copy exists; once the evidence version is available, the FK is required. Infrastructure validates the purpose, catalogue scope and eligible location status transactionally.
 
 Inactive locations do not accept new operations except authorized recovery. Retired locations retain history and receive no new operations. Provider SDK details, credentials and secrets are not stored in the relational database.
 
 ### 11.2 EvidenceStorageOperation
 
-EvidenceStorageOperation is a durable record of asynchronous external storage work: UUID/GUID, FKs to TenantEvidenceVersion and Tenant, OperationType Upload/Verify/Dispose, status Pending/InProgress/Succeeded/Failed/RequiresReconciliation, IdempotencyKey unique within catalogue, UTC dates, AttemptCount, LastError, optimistic Version, StorageProviderCode and logical StorageLocationCode.
+EvidenceStorageOperation is a durable record of asynchronous external storage work with the following logical attributes:
 
-Each operation belongs to one evidence version and one Tenant. Cross-Tenant references are prohibited, including when a physical bucket/container is shared. Every read/write/dispose validates Tenant ownership and isolation. Historical operations retain the original location after storage migration.
+- UUID/GUID EvidenceStorageOperationId.
+- Required FK to TenantEvidenceVersion.
+- Nullable FK TenantId. TenantId is null only while an initial registration has not yet produced a Tenant; it is required for operations belonging to an already-existing Tenant request.
+- Nullable FK RegistrationReference. It is required for operations created for an initial registration and remains unchanged after Tenant assignment as permanent registration provenance. It is null for operations that belong to requests for an already-existing Tenant. When both RegistrationReference and TenantId are populated, the TenantId must equal RegistrationReference.TenantId.
+- OperationType Upload/Verify/Dispose.
+- Status Pending/InProgress/Succeeded/Failed/RequiresReconciliation.
+- IdempotencyKey unique within the catalogue.
+- UTC dates, AttemptCount, LastError and optimistic Version.
+- Required FK EvidenceStorageLocationId identifying the exact logical destination in the same catalogue.
+- Nullable FK EvidenceDisposalTargetId, required if and only if OperationType is Dispose; it identifies the exact inventoried physical copy being disposed. Upload and Verify operations must leave it null. A composite candidate key/FK or equivalent provider constraint guarantees that the target and operation share the same TenantEvidenceVersionId and EvidenceStorageLocationId. EvidenceDisposalTargetId is conditionally unique among Dispose operations so one target cannot be disposed by multiple durable operations; SQL Server filtered indexes, PostgreSQL partial indexes and the MySQL equivalent must preserve the same semantics without restricting multiple null values on non-Dispose operations.
+- StorageProviderCode and StorageLocationCode as immutable operation-time snapshots of the referenced location, retained for historical traceability even if the location is later renamed or retired.
 
-The relational operation record is committed with the corresponding relational state change. A separate process executes and recovers external work. External storage calls MUST NOT execute inside an open relational transaction. Retries are controlled and idempotent; permanent failures require intervention/reconciliation.
+An operation always belongs to one evidence version and has an authoritative ownership context. Before the initial Tenant is created, RegistrationReference identifies that context and TenantId is null. For an existing-Tenant request, TenantId is required and RegistrationReference is null. When an initial request is approved, TenantId is assigned to all of its evidence storage operations in the same local transaction that creates the Tenant and links the request/RegistrationReference to it. RegistrationReference is retained and immutable; TenantId is immutable once assigned. No operation may be reassigned to another registration or Tenant.
+
+The TenantRequest reached through TenantEvidence and TenantEvidenceVersion is the source of truth for ownership during initial registration. Infrastructure MUST validate transactionally that the operation's evidence version belongs to the request identified by its RegistrationReference and, after assignment, that the operation TenantId equals the TenantId linked to that same request. The direct references are integrity/correlation aids, not independent authority. Provider mappings MUST enforce the strongest equivalent candidate/composite foreign keys available and retain transactional validation for the cross-entity chain. A row with neither TenantId nor RegistrationReference is invalid. A row with TenantId null and no RegistrationReference is invalid. A RegistrationReference on an operation may coexist with TenantId only after the same registration has been approved and linked to that Tenant; the pair must match RegistrationReference.TenantId. The operation's RegistrationReference FK and TenantId FK, together with transactional validation against the request/evidence chain, prevent reassignment across registrations or Tenants. While RegistrationReference.TenantId is null, an operation carrying that reference must also have TenantId null; once RegistrationReference.TenantId is populated, related operations must carry the same TenantId.
+
+Before Tenant creation, storage access and isolation are scoped to the RegistrationReference and the associated request/evidence version; a shared physical bucket/container does not weaken this logical boundary. After assignment, storage access is validated against the resulting Tenant and the immutable registration provenance. Every read/write/dispose validates evidence-version ownership and the applicable registration/Tenant scope. Historical operations retain their original location after storage migration.
+
+The relational operation record is committed with the corresponding relational state change. A separate process executes and recovers external work. External storage calls MUST NOT execute inside an open relational transaction. Workers MUST resolve and revalidate the current ownership context before performing an external side effect and must not rely on stale Tenant/registration context. Retries are controlled and idempotent; permanent failures require intervention/reconciliation. The creation of an operation is distinct from execution of the external storage action.
 
 ### 11.3 EvidenceStorageMigration
 
-EvidenceStorageMigration has UUID/GUID, FK to TenantEvidenceVersion, source and target EvidenceStorageLocation references, status, UTC timestamps, source/target content hashes, requester and optimistic Version.
+EvidenceStorageMigration has UUID/GUID, FK to TenantEvidenceVersion, source and target EvidenceStorageLocation references, required CopyEvidenceStorageOperationId and VerificationEvidenceStorageOperationId references, status, UTC timestamps, source/target content hashes, requester and optimistic Version.
 
 Statuses: Pending, Copying, Verifying, Completed, Failed, RequiresReconciliation.
 
 - Source and target must differ and belong to the same catalogue.
+- CopyEvidenceStorageOperationId is a required FK to an EvidenceStorageOperation of type Upload; VerificationEvidenceStorageOperationId is a required FK to an EvidenceStorageOperation of type Verify.
+- Both referenced operations must belong to the exact TenantEvidenceVersion referenced by the migration and must target its TargetStorageLocationId. Composite candidate keys/FKs or equivalent provider constraints enforce the evidence-version, target-location and operation-type match.
+- The copy and verification references identify the durable operations that execute this migration; their IdempotencyKey and operation history remain authoritative for retries and recovery.
 - Logical evidence identity and expected content remain unchanged.
 - Source and target hashes are compared before completion.
-- Current location changes only after successful verification.
-- Source content is not automatically deleted.
+- TenantEvidenceVersion.PrimaryStorageLocationId is not changed when migration starts or while copying/verifying.
+- Only after successful target verification, one local transaction updates PrimaryStorageLocationId to the target, records the completed migration and audit event, and increments the evidence-version optimistic Version.
+- The prior primary location remains historical source information in EvidenceStorageMigration; source content is not automatically deleted.
+- A target used as the new primary must have StoragePurpose Primary and be eligible for new primary writes.
 - Operations are idempotent, recoverable and audited.
 - Original and current locations may differ; history preserves both.
 
 ### 11.4 EvidenceStorageReplica
 
-EvidenceStorageReplica references one TenantEvidenceVersion and one EvidenceStorageLocation and stores replica state, verified hash, UTC timestamps and optimistic concurrency.
+EvidenceStorageReplica references one TenantEvidenceVersion and one EvidenceStorageLocation and stores required CopyEvidenceStorageOperationId and VerificationEvidenceStorageOperationId foreign keys, replica state, verified hash, UTC timestamps and optimistic concurrency. The copy reference must identify the exact EvidenceStorageOperation of type Upload that writes this evidence version to the replica location; the verification reference must identify the exact operation of type Verify for the same evidence version and location. Both operation references are mandatory and individually unique across replica records so an operation cannot be reused to justify a different replica. Composite candidate keys/foreign keys or equivalent provider constraints enforce matching TenantEvidenceVersionId, EvidenceStorageLocationId and OperationType for each reference.
 
-Each evidence version has one current primary and zero or more replicas in locations whose purpose is Replica. A replica must have the same ContentHash as the version. A replica does not automatically become primary. Promotion is explicit, verified and audited. Reads may use only verified Available replicas under operational policy. Disposal remains subject to retention and Legal Hold.
+Each evidence version has at most one current primary, represented by TenantEvidenceVersion.PrimaryStorageLocationId, and zero or more replicas in locations whose purpose is Replica. Once the version is available, exactly one primary FK is required. A replica must have the same ContentHash as the version and must not reference the same EvidenceStorageLocation as the current primary for that version; (TenantEvidenceVersionId, EvidenceStorageLocationId) is unique among replicas. A replica does not automatically become primary. Promotion is an explicit operation: it verifies the content hash, validates that the target location is eligible for StoragePurpose Primary, updates PrimaryStorageLocationId transactionally, and audits the change. Reads may use only verified Available replicas under operational policy. Disposal remains subject to retention and Legal Hold.
 
 Replica states: Pending, Copying, Verifying, Available, Unavailable, Corrupted, PendingDisposal and Disposed.
 
@@ -489,7 +573,7 @@ The following constraints are mandatory logical invariants. Provider-specific im
 | On-Premises DeploymentTenant | At most one association per On-Premises Deployment; protected association cannot be deleted/replaced |
 | SaaS DeploymentTenant | Required contract reference; composite integrity guarantees same Tenant and Product as Deployment |
 | TenantProductContract | PK; FKs Tenant and Product; candidate key (TenantProductContractId, TenantId, ProductId); no unique (TenantId, ProductId) |
-| ContractPeriod | PK; FKs contract, applicable TenantLocationVersion and TerritorialCalendarVersion; location version belongs to the contract Tenant and calendar version matches that location; no overlapping periods across all contracts for the same Tenant/Product pair; end null or greater than start |
+| ContractPeriod | PK; required FKs to contract and applicable TenantLocationVersion; nullable FK to TerritorialCalendarVersion, required when PeriodType is Grace and null when PeriodType is Ordinary; when present, calendar version matches the location version; no overlapping periods across all contracts for the same Tenant/Product pair; end null or greater than start |
 | TenantLegalIdentity | FK to Tenant; groups one jurisdiction/identifier-type identity |
 | TenantLegalIdentityVersion | FK identity; unique monotonic version; no overlapping validity per identity; at most one current version; current normalized identifier unique by (JurisdictionCode, IdentifierType, NormalizedValue) within catalogue |
 | TenantLocationVersion | FK location; no overlapping validity for same Tenant/location classification; at most one current Main and one current Legal location per Tenant |
@@ -497,18 +581,21 @@ The following constraints are mandatory logical invariants. Provider-specific im
 | TerritorialCalendarVersion | FK calendar; unique (TerritorialCalendarId, VersionNumber) |
 | TerritorialCalendarDay | FK calendar version; unique (TerritorialCalendarVersionId, CalendarDate) |
 | AuditEvent | Unique (AggregateType, AggregateId, SequenceNumber) |
-| TenantRequest | At most one open (TenantId, RequestType); initial request uniqueness by RegistrationReference |
+| RegistrationReference | PK; nullable TenantId FK populated once on approval; immutable reference; candidate key (RegistrationReference, TenantId) |
+| TenantRequest | FK RegistrationReference for initial requests; at most one open (TenantId, RequestType); initial request uniqueness by RegistrationReference; approval links the same reference to the resulting Tenant atomically |
 | TenantRequestTarget | FK request; polymorphic target validated transactionally |
-| TenantEvidenceVersion | FK evidence; unique version number per evidence; independent FileReference |
-| EvidenceRetentionPolicy | Unique PolicyCode within catalogue; version/effective period constraints |
-| EvidenceRetentionException | FKs to policy version and evidence version; approved validity and audit constraints |
-| EvidenceRetentionEvaluation | FK evidence version; immutable evaluation history |
-| EvidenceDisposalAuthorization | FKs evidence version and evaluation; separation of requester/approver |
-| EvidenceDisposalExecution | FK authorization and evidence version; at most one successful execution per authorization |
+| TenantEvidenceVersion | FK evidence; unique version number per evidence; independent FileReference; may exist before initial Tenant creation; nullable PrimaryStorageLocationId FK only until a verified primary copy exists, required once available; referenced location must be same-catalogue Primary |
+| EvidenceRetentionPolicy | Unique PolicyCode within catalogue; stable identity retained while versions or history exist |
+| EvidenceRetentionPolicyVersion | FK to policy; unique (EvidenceRetentionPolicyId, PolicyVersionNumber); immutable published rules; coherent non-overlapping version validity |
+| EvidenceRetentionException | Required FKs to exact EvidenceRetentionPolicyVersion and evidence version; approved validity and audit constraints |
+| EvidenceRetentionEvaluation | FK evidence version and exact policy-version/exception references; immutable evaluation history |
+| EvidenceDisposalAuthorization | FKs evidence version and evaluation; candidate key (EvidenceDisposalAuthorizationId, TenantEvidenceVersionId); separation of requester/approver; at most one Pending/Approved authorization per evidence version; blocks new copy/migration operations until Rejected, Executed or Revoked |
+| EvidenceDisposalTarget | Composite FK (EvidenceDisposalAuthorizationId, TenantEvidenceVersionId) to authorization; required FK to exact storage location; candidate key (EvidenceDisposalTargetId, TenantEvidenceVersionId, EvidenceStorageLocationId); unique (AuthorizationId, EvidenceStorageLocationId, StorageObjectReference); immutable append-only inventory; target evidence version equals authorization evidence version |
+| EvidenceDisposalExecution | Required unique FKs to one target and its exact Dispose operation; composite integrity guarantees target, execution and operation share evidence version and location; at most one execution identity per target |
 | EvidenceStorageLocation | Unique StorageLocationCode within catalogue |
-| EvidenceStorageOperation | FK evidence version; unique IdempotencyKey within catalogue; Tenant ownership validated |
-| EvidenceStorageMigration | FKs version/source/target; source differs from target and all references remain in same catalogue |
-| EvidenceStorageReplica | FKs version/location; one current primary per version; replicas only in Replica locations |
+| EvidenceStorageOperation | Composite unique keys (EvidenceStorageOperationId, TenantEvidenceVersionId, EvidenceStorageLocationId, OperationType) and (EvidenceStorageOperationId, EvidenceDisposalTargetId, TenantEvidenceVersionId, EvidenceStorageLocationId, OperationType) for exact operation linkage; conditional unique EvidenceDisposalTargetId for Dispose operations only; Dispose requires EvidenceDisposalTargetId and non-Dispose operations require null; FKs to evidence version and EvidenceStorageLocation in the same catalogue; StorageProviderCode and StorageLocationCode are immutable operation-time snapshots; nullable TenantId only for initial registration; required RegistrationReference for initial-registration operations; when both references exist, TenantId must match RegistrationReference.TenantId; unique IdempotencyKey; request/evidence/Tenant ownership validated transactionally |
+| EvidenceStorageMigration | FKs to evidence version/source/target and exact Upload/copy plus Verify operations; composite integrity guarantees both operations belong to the same evidence version and target location; source differs from target and all references remain in same catalogue |
+| EvidenceStorageReplica | FKs to evidence version/location and exact Upload/copy plus Verify operations; both operations must target the same evidence version and replica location with their required operation types; each operation reference is unique; unique (TenantEvidenceVersionId, EvidenceStorageLocationId); replicas only in Replica locations; a replica location must differ from the current PrimaryStorageLocationId |
 
 Composite foreign keys or equivalent relational constraints MUST enforce Tenant/Product/Deployment/contract consistency for SaaS associations. DeploymentTenant stores ProductId and references a candidate key (DeploymentId, ProductId) on Deployment. Its contract reference resolves through a candidate key (TenantProductContractId, TenantId, ProductId) on TenantProductContract. Thus the association, Deployment and contract must identify the same Tenant and Product. The ProductId discriminator is also checked for On-Premises associations. Polymorphic references (AuditEvent, TenantRequestTarget) cannot use a conventional FK; Infrastructure validates target identity, type, scope and expected version inside the local transaction.
 
@@ -532,14 +619,19 @@ Indexes support approved administrative lookup, relationship filtering, lifecycl
 | TerritorialCalendarVersion | (TerritorialCalendarId, VersionNumber) |
 | TerritorialCalendarDay | Unique (TerritorialCalendarVersionId, CalendarDate) |
 | AuditEvent | Unique (AggregateType, AggregateId, SequenceNumber) |
+| RegistrationReference | Unique UUID/GUID PK; (RegistrationReference, TenantId) candidate key for ownership linkage |
 | TenantRequest | (TenantId, RequestStatus, RequestType, SubmittedAtUtc) plus open-request uniqueness |
 | TenantEvidence | (TenantRequestId, ReviewStatus) |
-| TenantEvidenceVersion | Evidence/version lookup and retention/disposition state |
-| EvidenceRetentionPolicy | Scope, EvidenceType, status and effective interval |
+| TenantEvidenceVersion | Evidence/version lookup, retention/disposition state and PrimaryStorageLocationId |
+| EvidenceRetentionPolicy | Unique PolicyCode |
+| EvidenceRetentionPolicyVersion | (EvidenceRetentionPolicyId, PolicyVersionNumber) unique; scope, EvidenceType, status and effective interval |
 | EvidenceRetentionEvaluation | (TenantEvidenceVersionId, EvaluatedAtUtc) |
-| EvidenceStorageOperation | (TenantEvidenceVersionId, Status) and unique IdempotencyKey |
-| EvidenceStorageMigration | (TenantEvidenceVersionId, Status) |
-| EvidenceStorageReplica | (TenantEvidenceVersionId, State) |
+| EvidenceStorageOperation | (TenantEvidenceVersionId, Status), (EvidenceStorageLocationId, Status), conditional unique (EvidenceDisposalTargetId) where OperationType is Dispose plus target lookup, (RegistrationReference, Status) for pre-Tenant work where useful, and unique IdempotencyKey |
+| EvidenceDisposalAuthorization | Conditional unique active authorization per TenantEvidenceVersionId (Pending/Approved); (TenantEvidenceVersionId, Status) |
+| EvidenceDisposalTarget | Unique (EvidenceDisposalAuthorizationId, EvidenceStorageLocationId, StorageObjectReference); (EvidenceDisposalAuthorizationId, Status); (TenantEvidenceVersionId, EvidenceStorageLocationId) |
+| EvidenceDisposalExecution | Unique EvidenceDisposalTargetId; unique EvidenceStorageOperationId; (TenantEvidenceVersionId, Status) |
+| EvidenceStorageMigration | (TenantEvidenceVersionId, Status); lookups by CopyEvidenceStorageOperationId and VerificationEvidenceStorageOperationId |
+| EvidenceStorageReplica | (TenantEvidenceVersionId, State); unique (TenantEvidenceVersionId, EvidenceStorageLocationId); lookups by CopyEvidenceStorageOperationId and VerificationEvidenceStorageOperationId |
 
 Indexes for legal identity and administrative search must support partial legal-name lookup and exact jurisdiction-aware normalized identifier lookup without changing functional search semantics. Avoid redundant indexes and indexes whose value is not supported by a defined query. Indexes do not replace uniqueness constraints or business validation. Equivalent indexes must exist across all supported providers.
 
@@ -548,8 +640,8 @@ Indexes for legal identity and administrative search must support partial legal-
 - A single catalogue use case applies related relational changes, concurrency checks and audit sequence in one local database transaction.
 - Contract state/period changes and affected DeploymentTenant state changes are coordinated in the same local transaction.
 - Initial On-Premises installation creates the Deployment, its one local Tenant and the protected association atomically.
-- Request approval and the catalogue mutations it authorizes are atomic.
-- Storage operations are represented by durable relational records. External object-store operations execute outside open relational transactions and are recovered through idempotent processing/reconciliation.
+- Request approval, Tenant creation, RegistrationReference linkage and assignment of TenantId to all related initial-registration EvidenceStorageOperation records are atomic in one local transaction. The original RegistrationReference is retained on those operations as immutable provenance; the TenantId assignment is audited and uses optimistic concurrency.
+- Storage operations are represented by durable relational records. External object-store operations execute outside open relational transactions and are recovered through idempotent processing/reconciliation. A pending disposal authorization blocks new copy/replica-creation/migration operations for its evidence version; unresolved pre-existing copy/migration operations must be completed or reconciled before the disposal inventory is closed and the authorization approved. The inventory is append-only, and newly discovered copies are added as new targets before execution resumes.
 - No distributed transaction across relational providers, storage systems or services is assumed.
 - A failed external side effect does not silently undo an already committed catalogue fact; it remains visible as pending/failed/reconciliation work.
 - Audit events and aggregate mutation commit or roll back together.

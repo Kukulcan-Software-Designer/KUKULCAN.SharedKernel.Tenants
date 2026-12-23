@@ -1,6 +1,6 @@
 # Functional Model and Lifecycle
 
-**Document version:** 1.0.12
+**Document version:** 1.0.13
 **Status:** Issue #4 functional decisions approved; Issue #6 decisions 1–7 approved; Issue #8 provider-neutral relational model approved; technical contracts and provider-specific implementation remain open
 **Last updated:** 2026-12-23
 
@@ -21,6 +21,7 @@
 | 1.0.10 | 2026-12-22 | Defined AND as the default combination for multiple search criteria; OR is used only when explicitly requested. |
 | 1.0.11 | 2026-12-23 | Aligned conceptual entity design status with the approved Issue #8 provider-neutral relational model and linked its authoritative specification. |
 | 1.0.12 | 2026-12-23 | Clarified that Issue #8 owns the approved provider-neutral logical identifiers and constraints while Issue #9 owns provider-specific physical mapping and migrations. |
+| 1.0.13 | 2026-12-23 | Added the approved initial-registration evidence-storage lifecycle: RegistrationReference ownership before Tenant creation and audited transactional Tenant assignment. |
 
 ## Functional responsibility
 
@@ -239,6 +240,19 @@ This section records the approved Issue #6 decisions for initiating and completi
 - A separate express confirmation or declaration by the representative is not an additional requirement under this decision. This does not waive the documentary evidence or legal-representation evidence required by Issue #5.
 - KUKULCAN may initiate the dossier before all required information and documents are available. The dossier remains pending completion/information while required items are missing.
 - Initiating an incomplete dossier does not activate the Tenant or authorize it to operate. The activation procedure and its blockers remain governed by Issue #5.
+
+### Evidence storage before Tenant creation
+
+A company may submit documentary evidence during its initial SaaS registration before a TenantId exists. The system must accept and track the evidence and its external-storage operations without inventing a provisional Tenant identity.
+
+- The initial TenantRequest and its immutable RegistrationReference establish ownership until the Tenant is created.
+- Each evidence storage operation is durably recorded against the exact TenantEvidenceVersion. While the request has no TenantId, the operation has no TenantId and is correlated by the RegistrationReference.
+- Storage access and isolation during this phase are enforced against the registration/request/evidence chain, including when physical storage locations are shared.
+- When the initial request is approved, Tenant creation, request linkage and assignment of the resulting TenantId to its related evidence storage operations occur atomically and are audited. RegistrationReference remains unchanged as provenance; an assigned TenantId cannot later be cleared, changed or transferred.
+- The storage operation record is separate from execution of the external storage action. Pending, running or failed external work remains durable and recoverable across approval; the worker must resolve the current ownership context before continuing.
+- Rejected or cancelled requests retain their evidence and operation history under the applicable retention, Legal Hold and disposition rules.
+
+The relational attributes, referential integrity, concurrency and provider-neutral transaction requirements are defined in [09-PROVIDER-NEUTRAL-TENANT-RELATIONAL-MODEL.md](09-PROVIDER-NEUTRAL-TENANT-RELATIONAL-MODEL.md). This functional rule does not prescribe a storage vendor, physical path, bucket layout or provider-specific DDL.
 
 ### Completing and consulting an assisted dossier
 
