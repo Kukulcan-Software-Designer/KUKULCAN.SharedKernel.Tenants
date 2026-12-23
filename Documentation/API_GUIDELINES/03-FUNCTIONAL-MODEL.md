@@ -1,8 +1,8 @@
 # Functional Model and Lifecycle
 
-**Document version:** 1.0.10
-**Status:** Issue #4 functional decisions approved; Issue #6 decisions 1–7 approved; SaaS Tenant discovery and individual consultation, Tenant administration, On-Premises procedures and validation use cases documented; technical contracts remain open
-**Last updated:** 2026-12-22
+**Document version:** 1.0.12
+**Status:** Issue #4 functional decisions approved; Issue #6 decisions 1–7 approved; Issue #8 provider-neutral relational model approved; technical contracts and provider-specific implementation remain open
+**Last updated:** 2026-12-23
 
 ## Document revision history
 
@@ -19,6 +19,8 @@
 | 1.0.8 | 2026-12-22 | Added separate SaaS administrative catalogue search by legal name and legal identifiers, and individual Tenant consultation by immutable TenantId, with actors, preconditions, outcomes and failure cases. |
 | 1.0.9 | 2026-12-22 | Defined partial matching for legal names and exact matching after normalization for legal identifiers in the SaaS administrative catalogue search. |
 | 1.0.10 | 2026-12-22 | Defined AND as the default combination for multiple search criteria; OR is used only when explicitly requested. |
+| 1.0.11 | 2026-12-23 | Aligned conceptual entity design status with the approved Issue #8 provider-neutral relational model and linked its authoritative specification. |
+| 1.0.12 | 2026-12-23 | Clarified that Issue #8 owns the approved provider-neutral logical identifiers and constraints while Issue #9 owns provider-specific physical mapping and migrations. |
 
 ## Functional responsibility
 
@@ -32,7 +34,7 @@ The service owns the central SaaS company catalogue and the Tenant–Product con
 - A SaaS host must verify central Tenants availability before completing startup. If unavailable, it must not enable the application and must display a Tenants-unavailable error screen.
 - A Tenants outage after successful startup follows the approved runtime fail-safe policy. Detailed operation rules are defined in ARCHITECTURE.md and the relevant contracts.
 - SaaS login presents username, password and a tenant selector. On-Premises login presents username and password only; tenant context comes from protected local installation configuration.
-- Product, Deployment and Tenant are distinct identity dimensions. Their approved relationships and cardinalities are defined below; exact identifiers, relational constraints and enforcement contracts remain assigned to downstream issues.
+- Product, Deployment and Tenant are distinct identity dimensions. Their approved relationships and cardinalities are defined below; provider-neutral identifiers and relational constraints are approved in Issue #8, provider-specific mapping belongs to Issue #9, and runtime isolation enforcement remains with its owning technical/security issues.
 
 ## Approved Product, Deployment and Tenant model — Issue #4
 
@@ -71,7 +73,7 @@ The service owns the central SaaS company catalogue and the Tenant–Product con
 | Deployment → Tenant | One shared product deployment serves multiple subscribed tenants | Exactly one locally configured tenant per installation |
 | Product ↔ Tenant | Many-to-many through the explicit Tenant–Product subscription | Local tenant context is installation-bound; central SaaS subscriptions do not govern local resolution |
 
-The reverse cardinality from an On-Premises Tenant to its installations is not constrained by this decision. These are logical architecture cardinalities; physical keys, foreign keys, uniqueness constraints and provider-specific representation belong to Issues #8 and #9.
+The reverse cardinality from an On-Premises Tenant to its installations is not constrained by this decision. These are logical architecture cardinalities. Issue #8 has approved provider-neutral keys, foreign keys and uniqueness constraints in the relational model; provider-specific representation and migrations remain assigned to Issue #9.
 
 ## Tenant–Product contract lifecycle
 
@@ -187,13 +189,15 @@ The reverse cardinality from an On-Premises Tenant to its installations is not c
 
 | Concept | Meaning | Design status |
 |---|---|---|
-| Product | A KUKULCAN application that a company may contract | Identity distinct; exact attributes pending |
-| Deployment | One shared deployment per SaaS product, or an independent On-Premises installation | Logical behavior approved; identifiers pending |
-| Tenant | A company with one global identity in the central SaaS catalogue; one installation-specific identity On-Premises | Identity boundaries approved; keys and constraints pending |
-| Tenant–Product contract | Explicit relationship and independent validity periods indicating which products a company has contracted | Functional lifecycle approved; persistence model pending |
-| Location-change request | Tenant request requiring KUKULCAN authorization | Functional lifecycle and audit requirements approved |
-| Contract transition/audit record | Immutable evidence of a state transition or lifecycle operation | Required fields and events approved; technical schema/retention pending |
-| Territorial calendar | Official working-day calendar determined by Tenant location | Functional rules approved; data source and update operations pending |
+| Product | A KUKULCAN application that a company may contract | Identity, state and provider-neutral relational representation approved in Issue #8 |
+| Deployment | One shared deployment per SaaS product, or an independent On-Premises installation | Type, identity, state and provider-neutral relational representation approved in Issue #8 |
+| Tenant | A company with one global identity in the central SaaS catalogue; one installation-specific identity On-Premises | Identity boundaries and provider-neutral relational representation approved in Issues #5 and #8 |
+| Tenant–Product contract | Explicit relationship and independent validity periods indicating which products a company has contracted | Functional lifecycle and provider-neutral contract/period model approved in Issues #4 and #8 |
+| Location-change request | Tenant request requiring KUKULCAN authorization | Functional lifecycle approved; request/target persistence model approved in Issue #8 |
+| Contract transition/audit record | Immutable evidence of a state transition or lifecycle operation | AuditEvent structure and append-only persistence model approved in Issue #8 |
+| Territorial calendar | Official working-day calendar determined by Tenant location | Functional rules and versioned calendar persistence model approved in Issue #8 |
+
+The provider-neutral entity, key, relationship, temporal, integrity and index design is consolidated in [09-PROVIDER-NEUTRAL-TENANT-RELATIONAL-MODEL.md](09-PROVIDER-NEUTRAL-TENANT-RELATIONAL-MODEL.md). Provider-specific DDL and migrations remain assigned to Issue #9.
 
 ## SaaS tenant registration and assisted registration — Issue #6
 
@@ -361,7 +365,7 @@ These are approved functional requirements, not claims that the corresponding en
 
 The following are not open functional decisions in Issue #4; they are implementation/design contracts for downstream issues:
 
-- Physical identifiers, keys, foreign keys, unique constraints, indexes and provider-specific representation: Issues #8 and #9.
+- Provider-neutral logical identifiers, keys, foreign keys, unique constraints and indexes: Issue #8 (approved; see the relational model). Provider-specific mapping and migrations: Issue #9.
 - Tenant identity attributes, lifecycle model outside the Tenant–Product contract rules, uniqueness and retention: Issue #5.
 - Service-to-service authentication, trusted Product identity, authorization scopes and enforcement: Issues #10 and #11.
 - HTTP routes, DTOs, error codes, idempotency, concurrency and retry semantics: Issues #10–#12.

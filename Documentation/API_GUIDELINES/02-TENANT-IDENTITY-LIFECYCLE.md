@@ -1,10 +1,10 @@
 # Tenant Identity, Lifecycle and Retention
 
-**Document version:** 1.0.5
+**Document version:** 1.0.6
 
-**Status:** Issue #5 functional decisions approved (Decisions 1–129); technical contracts and implementation remain assigned to downstream issues
+**Status:** Issue #5 functional decisions approved (Decisions 1–129); Issue #8 provider-neutral relational model approved; provider-specific implementation remains assigned to downstream issues
 
-**Last updated:** 2026-12-22
+**Last updated:** 2026-12-23
 
 ## Document revision history
 
@@ -16,6 +16,7 @@
 | 1.0.3 | 2026-12-22 | Made approved Decisions 113 and 114 explicitly traceable; clarified historical reconstruction of legal identity at any past instant. |
 | 1.0.4 | 2026-12-22 | Made approved Decisions 115 and 116 explicitly traceable through legal-capacity case handling and identity-data quality/coherence requirements. |
 | 1.0.5 | 2026-12-22 | Made approved Decisions 117 and 118 explicitly traceable across identity-dossier access/confidentiality and retention/disposition controls. |
+| 1.0.6 | 2026-12-23 | Clarified the Issue #8 provider-neutral relational design boundary and the remaining Issue #9 provider-specific implementation ownership. |
 
 ## 1. Purpose, scope and normative status
 
@@ -41,7 +42,7 @@ The terms **MUST**, **MUST NOT**, **SHOULD** and **MAY** express requirement str
 - Tenants is not an identity provider, user manager, membership authority, RBAC authority, session manager or owner of product business data. Those responsibilities remain with Auth, HostAuth and consuming products as applicable.
 - SaaS consumers use the central Tenants HTTP API. They MUST NOT access Tenants persistence, tables, database credentials or persistence assemblies directly.
 - Product–Tenant subscriptions and contracts are separate from the general Tenant lifecycle. Their functional rules are specified in the Issue #4 Functional Model.
-- Detailed use cases beyond identity and lifecycle belong to Issue #6; physical schema and provider representation belong to Issues #8 and #9; HTTP, authorization and audit transport contracts belong to Issues #10–#12.
+- Detailed use cases beyond identity and lifecycle belong to Issue #6; the provider-neutral relational model is approved in Issue #8 and provider-specific schema/migrations belong to Issue #9; HTTP, authorization and audit transport contracts belong to Issues #10–#12.
 
 ## 2. Deployment applicability and identity boundaries
 

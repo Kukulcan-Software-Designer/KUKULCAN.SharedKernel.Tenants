@@ -16,7 +16,7 @@ KUKULCAN.SharedKernel.Tenants is an independent tenant-management Web API and th
 - **SaaS product subscriptions:** one global company catalogue; each company may contract one or more products, and each product selector shows only its subscribed companies.
 - **SaaS deployments and versions:** one shared deployment per product serves all subscribed tenants; KUKULCAN maintains the latest application and SharedKernel library versions.
 - **On-Premises deployments and versions:** each installation is independent. Under `xx.yy.zzz`, `xx` major-version and `yy` feature updates are paid; only `zzz` security updates are free and automatically downloaded by the installed, daily-checking, JSON-configurable `KUKULCAN.UPGRADES` service. Automatic installation behavior remains unspecified.
-- **Identity dimensions:** Product, Deployment and Tenant remain distinct; detailed identifiers, database cardinalities and enforcement contracts are assigned to the relevant downstream issues.
+- **Identity dimensions:** Product, Deployment and Tenant remain distinct. Issue #8 approves their provider-neutral identifiers, relational cardinalities and integrity constraints; Issue #9 owns provider-specific schema/migrations and Issue #11 owns trusted product identity and runtime tenant-isolation enforcement.
 
 ## Engineering workflow
 Every implementation issue follows **TEST → RED → Source → GREEN → Coverage**:
@@ -27,6 +27,13 @@ Every implementation issue follows **TEST → RED → Source → GREEN → Cover
 5. Measure meaningful coverage; do not create artificial tests solely to increase percentages.
 
 Each issue is implemented on a new `FEATURES/<descriptive-name>` branch created directly from `Develop`. Pull requests target `Develop`; integration into `main` follows the repository's `Develop` → `Main` process. Merge only after required GitHub Actions checks are GREEN. After merge, verify post-merge CI and remove the feature branch; preserve `main` and `Develop`.
+
+### Issue #8 execution sequence
+1. Consolidate the approved relational decisions in the authoritative Markdown documents, removing duplication and contradictions.
+2. Synchronize the ODT companions from the definitive Markdown versions.
+3. Review entity completeness, relationships, cardinalities, keys, constraints, indexes, temporal invariants and SaaS/On-Premises differences.
+4. Derive implementation increments and behavior-focused tests from the reviewed model.
+5. Begin implementation only through TEST → RED → Source → GREEN → Coverage. No production code is written before the relevant tests demonstrate RED.
 
 ## Delivery milestones
 | Milestone | Focus | Exit gate |
@@ -112,5 +119,6 @@ The roadmap is a maintained summary of the milestone sequence, not a replacement
 - Initial .NET 10 Web API solution scaffold exists on `Develop`.
 - Baseline project compilation has been verified locally.
 - One API liveness integration test is present; the other test projects are structural placeholders and must not be treated as completed test coverage.
+- Issue #8: all 66 approved provider-neutral relational decisions have been consolidated in Markdown and synchronized ODT documentation on the local Issue #8 branch; provider-specific schema/migrations remain assigned to Issue #9.
 - No tenant business logic, persistence schema, provider migrations, production SaaS startup dependency check or business HTTP endpoints are implemented yet.
 - The nine planning milestones and their issues define the next delivery sequence.

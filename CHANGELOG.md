@@ -76,12 +76,6 @@ Security improvements.
 
 - Work in progress.
 
-### FEATURES — M03
-
-- **Issue #7 — Technical boundaries and component responsibilities:** consolidated all 22 approved decisions into Documentation/API_GUIDELINES/08-TECHNICAL-BOUNDARIES-AND-COMPONENT-RESPONSIBILITIES.md, including the dependency graph, layer responsibilities, transaction/concurrency, provider configuration, KUKULCAN component contracts, API boundaries/versioning, resilience, persistence, identity, audit, errors, i18n, lifecycle, idempotency, security, performance, deployment/migrations and quality.
-- Added the Issue #7 acceptance-criteria matrix; AC2 is verified at the published dependency-boundary level (NuGet references and inspected package contracts), without claiming runtime API usage. Provider identifiers match the published enum and the unnecessary Application → SharedKernel reference was removed.
-- Added the technical specification to the Documentation index and corrected the Architecture document's dependency direction and Issue #7 reference.
-
 ### FEATURES — M02
 - **Decision traceability:** explicitly labelled identity-dossier access, confidentiality and handling as approved Decision 117; mapped its purpose-limited access, role-based minimization, restricted evidence exposure, sensitive-access audit, lawful third-party transmission, privacy rights and independent security-case controls to TEN-DOS-036–040.
 - **Decision traceability:** explicitly labelled the identity-data retention matrix as approved Decision 118; mapped the eight retention categories and their category-specific legal bases, absence of arbitrary universal periods, protection of mandatory-retention records, non-deletion on contract termination/Archived status, lawful erasure/anonymization and verifiable disposition to TEN-RET-001–040.
@@ -97,16 +91,22 @@ Security improvements.
 - **Decision traceability:** explicitly labelled identity-data updates as approved Decision 113 and periodic identity verification as approved Decision 114; added TEN-DOS-078 to guarantee reconstruction of the legal identity applicable at any historical instant. Existing TEN-DOS-019–031 are mapped to the approved decision sections.
 - **Retention:** documented retention categories, legal identity history, administrative cases, evidence, personal data, audit, derived data, Legal Hold, controlled disposition, policy review and closure.
 
+### FEATURES — M03
+
+- **Issue #8 — Provider-neutral tenant relational model:** consolidated all 66 approved decisions into Documentation/API_GUIDELINES/09-PROVIDER-NEUTRAL-TENANT-RELATIONAL-MODEL.md. The specification covers SaaS/On-Premises catalogue isolation; Product, Deployment, Tenant and operational/commercial relationships; UUID/GUID keys; legal identity and location versioning; territorial calendar versions; audit; requests and evidence; retention/disposal; external storage operations, migration and replicas; temporal integrity, concurrency, indexes and provider parity.
+- Fixed the provider-neutral maximum length at 64 characters for ProductCode, DeploymentCode, CalendarCode and PolicyCode; the same limit is required across SQL Server, MySQL and PostgreSQL.
+- Updated Data Model and Persistence to version 1.0.2, Architecture to version 1.0.8, Functional Model to version 1.0.12 and Tenant Identity/Lifecycle to version 1.0.6; reconciled Issue #8/#9 ownership references across the documentation set.
+- Synchronized the ODT companions for Architecture (1.0.8), Functional Model (1.0.12), Tenant Identity/Lifecycle (1.0.6) and Data Model and Persistence (1.0.2); created the new relational-model ODT (1.0.4) with cover, revision history, refreshed unnumbered table of contents, document/version header and page numbering. Validated ODT package/XML integrity and LibreOffice PDF rendering.
+- Refined the relational specification to explicitly enforce one SaaS Deployment per Product, persist ProductId on DeploymentTenant for composite Tenant/Product/Deployment/contract integrity, and prohibit overlapping ContractPeriods across all contracts for the same Tenant/Product pair.
+- Aligned ContractPeriod UTC boundaries with the approved Tenant-local natural-date semantics and retained the applicable TenantLocationVersion and TerritorialCalendarVersion for historical reconstruction.
+- Provider-specific DDL/migrations, EF Core mappings and runtime persistence remain unimplemented and assigned to Issue #9 and subsequent implementation work.
+
+- **Issue #7 — Technical boundaries and component responsibilities:** consolidated all 22 approved decisions into Documentation/API_GUIDELINES/08-TECHNICAL-BOUNDARIES-AND-COMPONENT-RESPONSIBILITIES.md, including the dependency graph, layer responsibilities, transaction/concurrency, provider configuration, KUKULCAN component contracts, API boundaries/versioning, resilience, persistence, identity, audit, errors, i18n, lifecycle, idempotency, security, performance, deployment/migrations and quality.
+- Added the Issue #7 acceptance-criteria matrix; AC2 is verified at the published dependency-boundary level (NuGet references and inspected package contracts), without claiming runtime API usage. Provider identifiers match the published enum and the unnecessary Application → SharedKernel reference was removed.
+- Added the technical specification to the Documentation index and corrected the Architecture document's dependency direction and Issue #7 reference.
 ## Changed
 
 - Updated the Functional Model to version 1.0.10 and aligned its ODT content with the Markdown source. Verified ODT package integrity, XML structure, revision metadata, new functional sections, page header and refreshed table of contents. Reviewed the complete 35-page PDF rendering visually using LibreOffice 26.8.3.1 from the Arch Linux package repositories; the cover, table of contents and all numbered content pages were checked. Temporary PDF and page images were removed after review. No production code, endpoints, authentication implementation or persistence changes were made.
-
-### CHANGES — M03
-
-- Updated Documentation/ARCHITECTURE.md and its ODT companion to version 1.0.6, correcting the dependency direction and linking the Issue #7 technical specification.
-- Synchronized the new technical specification Markdown/ODT pair at version 1.0.1, including cover metadata, revision history, unnumbered index, document/version header and page numbering. Validated both ODT packages and rendered PDFs.
-- Verified the DatabaseProvider enum in the KUKULCAN.SharedKernel.Database main branch (SqlServer, PostgresSql, MySql); aligned the documented provider values with that published contract. Removed the unused direct KUKULCAN.SharedKernel package reference from Application, matching the approved dependency graph.
-- No production code, tests, endpoints, authentication integrations, persistence, migrations or runtime behavior were changed.
 
 ### CHANGES — M02
 
@@ -124,6 +124,12 @@ Security improvements.
 - Kept the Issue #4 Product–Deployment–Tenant and Tenant–Product contract specification separate in 03-FUNCTIONAL-MODEL.md.
 - No production code, database schema, migrations, API endpoints or runtime behavior were implemented by this documentation change.
 
+### CHANGES — M03
+
+- Updated Documentation/ARCHITECTURE.md and its ODT companion to version 1.0.6, correcting the dependency direction and linking the Issue #7 technical specification.
+- Synchronized the new technical specification Markdown/ODT pair at version 1.0.1, including cover metadata, revision history, unnumbered index, document/version header and page numbering. Validated both ODT packages and rendered PDFs.
+- Verified the DatabaseProvider enum in the KUKULCAN.SharedKernel.Database main branch (SqlServer, PostgresSql, MySql); aligned the documented provider values with that published contract. Removed the unused direct KUKULCAN.SharedKernel package reference from Application, matching the approved dependency graph.
+- No production code, tests, endpoints, authentication integrations, persistence, migrations or runtime behavior were changed.
 ---
 
 # [1.0.0] - 2026-07-30

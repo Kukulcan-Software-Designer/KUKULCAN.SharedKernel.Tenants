@@ -1,7 +1,7 @@
 # Architecture and Deployment Model
 
-**Document version:** 1.0.6
-**Status:** M1 principles A1–A7 approved; Issue #7 technical boundaries consolidated in version 1.0.1; downstream implementation contracts remain pending
+**Document version:** 1.0.8
+**Status:** M1 principles A1–A7, Issue #7 technical boundaries and Issue #8 provider-neutral relational model approved; provider-specific migrations and runtime implementation remain pending
 **Last updated:** 2026-12-23
 
 ## Document revision history
@@ -14,6 +14,8 @@
 | 1.0.4 | 2026-12-21 | Added approved Issue #4 Product–Deployment–Tenant relationships, logical cardinalities and downstream decision ownership. |
 | 1.0.5 | 2026-12-23 | Corrected the dependency direction and linked the consolidated Issue #7 technical boundaries and component responsibilities. |
 | 1.0.6 | 2026-12-23 | Aligned provider identifiers with the published DatabaseProvider enum and removed the unused Application → SharedKernel reference. |
+| 1.0.7 | 2026-12-23 | Linked the Issue #8 provider-neutral relational model and clarified that logical relational decisions are approved while provider-specific migrations remain pending. |
+| 1.0.8 | 2026-12-23 | Reconciled remaining Issue #8 ownership references so the approved logical model is distinguished from Issue #9 provider-specific DDL and migrations. |
 
 ## Approved architectural decisions
 
@@ -105,7 +107,7 @@ Detailed error mapping, retry limits, cache lifetime/invalidation, health report
 | Deployment → Tenant | One shared product deployment serves multiple subscribed tenants | Exactly one locally configured tenant per installation, as required by A6 |
 | Product ↔ Tenant | Many-to-many through the explicit Tenant–Product subscription | Local tenant context is installation-bound; central SaaS subscriptions do not govern local resolution |
 
-The reverse cardinality from an On-Premises Tenant to its installations is not constrained by this decision. These are logical architecture cardinalities; physical keys, foreign keys, uniqueness constraints and provider-specific representation belong to Issues #8 and #9.
+The reverse cardinality from an On-Premises Tenant to its installations is not constrained by this decision. These are the approved logical architecture cardinalities. Issue #8 has now defined the provider-neutral keys, foreign keys, uniqueness constraints and relational representation in [09-PROVIDER-NEUTRAL-TENANT-RELATIONAL-MODEL.md](API_GUIDELINES/09-PROVIDER-NEUTRAL-TENANT-RELATIONAL-MODEL.md). Provider-specific DDL, migration conventions and parity verification remain assigned to Issue #9.
 
 ### Product, Deployment and Tenant relationship summary
 | Dimension | SaaS | On-Premises |
@@ -116,7 +118,13 @@ The reverse cardinality from an On-Premises Tenant to its installations is not c
 | Product availability | Explicit Tenant–Product subscription controls selector visibility and access eligibility | Local installation/product entitlement; no central SaaS tenant subscription is required for local tenant resolution |
 | Version policy | All tenants of a product run the latest version maintained by KUKULCAN | Purchased version retained; `xx` major and `yy` feature updates paid; `zzz` security updates free and automatically downloaded by UPGRADES |
 
-These decisions establish the functional relationship and deployment/update policy. The complete approved Tenant–Product contract lifecycle, cancellation rules, location-change workflow, territorial calendars and audit requirements are specified in `Documentation/API_GUIDELINES/03-FUNCTIONAL-MODEL.md`. Exact identifiers, database cardinalities/constraints, deployment registration, trusted product identity, isolation enforcement and update protocol remain owned by Issues #5–#12 and #21 as applicable. They must not be invented during implementation.
+These decisions establish the functional relationship and deployment/update policy. The complete approved Tenant–Product contract lifecycle, cancellation rules, location-change workflow, territorial calendars and audit requirements are specified in `Documentation/API_GUIDELINES/03-FUNCTIONAL-MODEL.md`. Issue #8 has approved the provider-neutral identifiers, relational cardinalities and constraints in `Documentation/API_GUIDELINES/09-PROVIDER-NEUTRAL-TENANT-RELATIONAL-MODEL.md`; Issue #9 owns provider-specific DDL and migrations. Deployment registration, trusted product identity, isolation enforcement and update protocol remain owned by their respective downstream issues.
+
+## Provider-neutral relational model — Issue #8
+
+Issue #8 consolidated 66 approved decisions into [09-PROVIDER-NEUTRAL-TENANT-RELATIONAL-MODEL.md](API_GUIDELINES/09-PROVIDER-NEUTRAL-TENANT-RELATIONAL-MODEL.md). The design defines separate SaaS central and On-Premises local catalogue profiles; Product, Deployment, Tenant and DeploymentTenant cardinalities; TenantProductContract and ContractPeriod; legal identity/location and territorial calendar versioning; append-only audit; registration requests and evidence; retention/disposal; and external evidence storage operations, migration and replicas.
+
+The logical model defines UUID/GUID identity, provider-neutral types, composite referential integrity, uniqueness and temporal constraints, indexes, optimistic concurrency and local transaction boundaries. SQL Server, MySQL and PostgreSQL must preserve equivalent semantics. Issue #9 owns provider-specific schema/migrations and provider parity verification. No entities, mappings, migrations or runtime persistence behavior are claimed as implemented by this documentation decision.
 
 ## Issue #3 acceptance criteria
 
@@ -131,7 +139,7 @@ The following criteria define when the hybrid architecture scope is complete. Th
 - **AC7 — Recovery authority:** after central service recovery, dependent operations resume against the central catalogue without creating local substitute authorities or shadow tenant identities.
 - **AC8 — On-Premises independence:** each On-Premises installation configures and protects exactly one tenant during installation; resolution and administration are local and do not require Internet or central Tenants availability; login input cannot override the configured tenant.
 - **AC9 — Login tenant selection:** SaaS login presents username, password and a tenant selector; On-Premises login presents username and password only, and obtains the tenant from protected local installation configuration.
-- **AC10 — Identity-boundary separation:** Product identity, Deployment identity and Tenant identity are distinct dimensions; one must not be inferred from another or used to bypass product/deployment/tenant isolation. Detailed logical relationships and cardinalities are specified in Issue #4; physical relational representation remains assigned to Issues #8 and #9.
+- **AC10 — Identity-boundary separation:** Product identity, Deployment identity and Tenant identity are distinct dimensions; one must not be inferred from another or used to bypass product/deployment/tenant isolation. Logical relationships and cardinalities are specified in Issue #4, and the provider-neutral relational representation is approved in Issue #8; provider-specific DDL and migrations remain assigned to Issue #9.
 - **AC11 — Responsibility separation:** Tenants does not own identity, user management, RBAC, sessions or product business data; those responsibilities remain with Auth, HostAuth and consuming products as applicable.
 - **AC12 — Documentation consistency:** architecture and related Markdown/ODT documentation consistently records the approved principles, distinguishes approved behavior from pending technical contracts and does not describe unimplemented runtime behavior as delivered.
 - **AC13 — Scope integrity:** no domain entities, persistence schema, migrations, business endpoints, authorization runtime, cache implementation or startup dependency implementation is introduced as part of this architecture/documentation issue.
@@ -166,12 +174,14 @@ A1–A7 and the additional deployment invariants are approved. The following ite
 
 | Pending decision area | Owning issue |
 |---|---|
-| Product, Deployment and Tenant identifiers, relational representation/provider constraints and cross-product isolation enforcement | #8, #9, #11 |
+| Provider-neutral Product, Deployment, Tenant, contract, audit, request, evidence and storage relational model | #8 (approved; consolidated in 09-PROVIDER-NEUTRAL-TENANT-RELATIONAL-MODEL.md) |
+| Provider-specific schema/migrations and cross-provider parity verification | #9 |
+| Cross-product isolation enforcement and trusted product identity | #11 |
 | Tenant identifiers, lifecycle states/transitions, uniqueness and retention rules | #5 |
 | Tenant business rules, provisioning and functional lookup/use cases | #6 |
 | Technical layer boundaries, deployment configuration, startup dependency checks, readiness and component responsibilities | #7 |
-| Relational keys, constraints, relational relationships and data-partitioning representation | #8 |
-| SQL Server, MySQL and PostgreSQL mapping, migration conventions and provider parity | #9 |
+| Provider-neutral relational keys, constraints, relationships, indexes and profile isolation | #8 (approved; see the Issue #8 relational model) |
+| Provider-specific relational mapping, migration conventions and SQL Server/MySQL/PostgreSQL parity | #9 |
 | HTTP resources, routes, DTOs, versioning, status codes, idempotency and protocol retry semantics | #10 |
 | Service-to-service identity, authorization scopes, trusted context and tenant-isolation enforcement | #11 |
 | Audit events, stable error codes, error envelopes and internationalization/error presentation contracts | #12 |
