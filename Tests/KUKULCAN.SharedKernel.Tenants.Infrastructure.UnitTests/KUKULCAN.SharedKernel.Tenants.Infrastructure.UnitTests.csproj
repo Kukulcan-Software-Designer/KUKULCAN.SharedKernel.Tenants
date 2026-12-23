@@ -18,12 +18,19 @@
     <PublishRepositoryUrl>false</PublishRepositoryUrl>
     <EmbedUntrackedSources>false</EmbedUntrackedSources>
     <IsTestProject>true</IsTestProject>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../Source/KUKULCAN.SharedKernel.Tenants.Infrastructure/KUKULCAN.SharedKernel.Tenants.Infrastructure.csproj" />
+    <ProjectReference Include="../../Source/KUKULCAN.SharedKernel.Tenants.Migrations.SqlServer/KUKULCAN.SharedKernel.Tenants.Migrations.SqlServer.csproj" />
+    <ProjectReference Include="../../Source/KUKULCAN.SharedKernel.Tenants.Migrations.PostgreSql/KUKULCAN.SharedKernel.Tenants.Migrations.PostgreSql.csproj" />
+    <ProjectReference Include="../../Source/KUKULCAN.SharedKernel.Tenants.Migrations.MySql/KUKULCAN.SharedKernel.Tenants.Migrations.MySql.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
     <PackageReference Include="NUnit" />
     <PackageReference Include="NUnit3TestAdapter" />
   </ItemGroup>

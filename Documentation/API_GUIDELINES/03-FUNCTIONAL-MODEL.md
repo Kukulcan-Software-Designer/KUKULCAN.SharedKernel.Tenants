@@ -1,7 +1,7 @@
 # Functional Model and Lifecycle
 
-**Document version:** 1.0.15
-**Status:** Issue #4 functional decisions approved; Issue #6 decisions 1–7 approved; Issue #8 provider-neutral relational model approved; Product/Deployment Domain and Application lifecycle increments implemented; Infrastructure persistence and provider-specific implementation remain open
+**Document version:** 1.0.16
+**Status:** Issue #4 functional decisions approved; Issue #6 decisions 1–7 approved; Issue #8 provider-neutral relational model approved; Product/Deployment Domain, Application and initial Infrastructure persistence increments implemented; remaining catalogue/evidence persistence, provider migrations and business HTTP endpoints remain open
 **Last updated:** 2026-12-23
 
 ## Document revision history
@@ -24,6 +24,7 @@
 | 1.0.13 | 2026-12-23 | Added the approved initial-registration evidence-storage lifecycle: RegistrationReference ownership before Tenant creation and audited transactional Tenant assignment. |
 | 1.0.14 | 2026-12-23 | Added the explicit Product and Deployment preparation/publication lifecycle, immutable post-publication codes, and operational restrictions for Draft catalogue records. |
 | 1.0.15 | 2026-12-23 | Documented the eight implemented Product/Deployment Application commands, transactional orchestration, audit drafts, expected-version checks and active-Deployment guard for Product deactivation; clarified that Infrastructure persistence remains pending. |
+| 1.0.16 | 2026-12-23 | Records the initial Product/Deployment Infrastructure persistence, durable audit and transactional concurrency implementation, API composition-root registration and cross-provider verification; distinguishes remaining model and endpoint work. |
 
 ## Functional responsibility
 
@@ -45,7 +46,7 @@ The service owns the central SaaS company catalogue and the Tenant–Product con
 
 The Domain and Application layers now implement the first Product/Deployment lifecycle increment. Application exposes eight MediatR commands: create, publish, deactivate and reactivate for both Product and Deployment. The handlers validate existence, lifecycle state, canonical-code uniqueness and approved cross-aggregate conditions; commands that mutate existing aggregates also validate the expected aggregate version. A Product cannot be deactivated while it has an Active Deployment; no cascade is performed. Deployment creation/publication/reactivation requires an Active owning Product where specified by the lifecycle rules, and SaaS Deployment uniqueness is checked across all states.
 
-Each command captures an immutable actor snapshot and reason, creates an audit-event draft with before/after snapshots, and executes through the Application transaction boundary. Failed results roll back; optimistic-concurrency exceptions are translated to failed Results. These are Application contracts and unit-tested orchestration, not evidence of a concrete audit store, repository, transaction provider or persistent concurrency enforcement.
+Each command captures an immutable actor snapshot and reason, creates an audit-event draft with before/after snapshots, and executes through the Application transaction boundary. Failed results roll back; optimistic-concurrency exceptions are translated to failed Results. The initial Infrastructure increment now supplies concrete Product/Deployment repositories, a serializable EF Core unit of work, durable audit-event and aggregate-sequence persistence, provider-specific uniqueness and optimistic concurrency. These adapters are registered by the API composition root and are covered by Infrastructure and API integration tests. This implementation is limited to Product/Deployment; it does not imply persistence for the remaining catalogue/evidence model, provider migrations, or business HTTP endpoints.
 
 - Product and Deployment records are created in `Draft`; creation does not make them operational or selectable.
 - Publishing is an explicit, audited `Draft` → `Active` transition. A published record cannot return to `Draft`.
@@ -819,4 +820,4 @@ These scenarios define functional outcomes and invariants. They do not assign HT
 - Every rejected or incomplete operation leaves the affected Tenant, contract and request consistent with approved invariants; no partial success is reported.
 - Every committed state transition and administrative decision retains its required historical/audit evidence.
 - Functional outcomes are independent from transport mapping. Exact HTTP status codes, error codes, response schema, localization keys, correlation behavior, retry policy and information-disclosure rules remain assigned to HTTP/security/audit contracts.
-- These use cases describe approved or directly derived functional behavior. They do not claim that endpoints, authentication, persistence, installation tooling or runtime enforcement have been implemented.
+- These use cases describe approved or directly derived functional behavior. They do not claim that business endpoints, authentication, installation tooling or the remaining catalogue/evidence persistence and runtime enforcement have been implemented.

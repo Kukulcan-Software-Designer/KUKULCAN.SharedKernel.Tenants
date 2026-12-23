@@ -1,7 +1,7 @@
 # Architecture and Deployment Model
 
-**Document version:** 1.0.21
-**Status:** M1 principles A1–A7, Issue #7 technical boundaries and Issue #8 provider-neutral relational model approved; Product/Deployment Domain and Application lifecycle increments implemented; Infrastructure persistence and provider-specific migrations remain pending
+**Document version:** 1.0.22
+**Status:** M1 principles A1–A7, Issue #7 technical boundaries and Issue #8 provider-neutral relational model approved; Product/Deployment Domain, Application and initial Infrastructure persistence increments implemented and validated against all three providers; remaining model persistence and provider-specific migrations pending
 **Last updated:** 2026-12-23
 
 ## Document revision history
@@ -29,6 +29,7 @@
 | 1.0.19 | 2026-12-23 | Clarified composite authorization/target evidence-version integrity and provider-equivalent conditional uniqueness for active authorizations and Dispose operations. |
 | 1.0.20 | 2026-12-23 | Aligned architecture status with the approved Product/Deployment Draft-to-Active publication lifecycle and the start of Domain implementation. |
 | 1.0.21 | 2026-12-23 | Records the initial Product/Deployment Application command and transaction orchestration increment while keeping concrete Infrastructure persistence and provider migrations pending. |
+| 1.0.22 | 2026-12-23 | Records the initial Product/Deployment EF Core persistence, repositories, durable audit sequence, SaaS Deployment reservation and provider-validated transactional concurrency implementation; identifies remaining mappings and migration work. |
 
 ## Approved architectural decisions
 
@@ -204,4 +205,4 @@ A1–A7 and the additional deployment invariants are approved. The following ite
 These are pending detailed contracts, not unresolved A1–A7 architecture principles. No implementation may invent their behavior or treat it as approved by this issue.
 
 ## Delivery status
-The repository currently contains a .NET 10 layered solution scaffold and a liveness endpoint. Tenant business rules, business endpoints, database schema, migrations, production authorization contracts and the SaaS startup dependency check have not yet been implemented. Approved architecture decisions must not be interpreted as implemented runtime behavior.
+The repository contains a .NET 10 layered solution with implemented Product/Deployment Domain and Application lifecycle increments and an initial Infrastructure persistence implementation. Product/Deployment EF Core mappings, repositories, SaaS Deployment reservation, durable audit sequence and serializable unit-of-work behavior have been validated against SQL Server, MySQL and PostgreSQL. The API composition root registers Application and Infrastructure. The remaining Tenant/evidence model, business endpoints, provider-specific migrations, production authorization contracts and SaaS startup dependency check are not yet implemented. Automatic schema migration and seeding are disabled. Approved architecture decisions must not be interpreted as implemented runtime behavior.

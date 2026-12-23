@@ -118,7 +118,7 @@ The roadmap is a maintained summary of the milestone sequence, not a replacement
 ## Current status
 - Initial .NET 10 Web API solution scaffold exists on `Develop`.
 - Baseline project compilation has been verified locally.
-- One API liveness integration test is present; the other test projects are structural placeholders and must not be treated as completed test coverage.
-- Issue #8: all 66 approved provider-neutral relational decisions have been consolidated in Markdown and synchronized ODT documentation on the local Issue #8 branch; provider-specific schema/migrations remain assigned to Issue #9.
-- No tenant business logic, persistence schema, provider migrations, production SaaS startup dependency check or business HTTP endpoints are implemented yet.
+- Domain, Application, Infrastructure and API integration tests are implemented. The full Release suite reports 104 passed and 3 opt-in provider tests skipped; all three provider tests passed separately against disposable SQL Server 2022 CU14, PostgreSQL 16 and MySQL 8.4 databases.
+- Issue #8: all 66 approved provider-neutral relational decisions and subsequent evidence-storage clarifications are consolidated in Markdown/ODT. Product/Deployment Domain, Application and initial Infrastructure persistence are implemented; Infrastructure includes durable audit sequencing, SaaS Deployment reservation, provider-specific binary collations, Serializable transactions and optimistic concurrency. Release build is clean; Infrastructure coverage is 87.42% line and 48.78% branch. Provider-specific migrations and remaining catalogue/evidence persistence remain pending.
+- Product/Deployment business lifecycle and initial persistence are implemented. Remaining Tenant/evidence business aggregates and persistence, provider-specific migrations, production SaaS startup dependency check, authentication/authorization and business HTTP endpoints remain pending.
 - The nine planning milestones and their issues define the next delivery sequence.

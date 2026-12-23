@@ -1,6 +1,11 @@
+using KUKULCAN.SharedKernel.Tenants.Application;
+using KUKULCAN.SharedKernel.Tenants.Infrastructure;
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
+builder.Services.AddKukulcanTenantsApplication();
+builder.Services.AddTenantsInfrastructure(builder.Configuration);
 
 var app = builder.Build();
 

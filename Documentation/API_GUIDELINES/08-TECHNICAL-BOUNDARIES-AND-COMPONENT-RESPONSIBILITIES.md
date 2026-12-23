@@ -1,7 +1,7 @@
 # Technical Boundaries and Component Responsibilities
 
-**Document version:** 1.0.3
-**Status:** Issue #7 — 22 decisions consolidated; Issue #8 Domain source organization and first Product/Deployment Domain/Application increments documented; AC1, AC2 and AC3 verified at the documented dependency-boundary level
+**Document version:** 1.0.4
+**Status:** Issue #7 — 22 decisions consolidated; Issue #8 Domain, Application and initial Infrastructure increments implemented and documented; AC1, AC2 and AC3 verified at the documented dependency-boundary level
 **Last updated:** 2026-12-23
 **Scope:** Architecture and technical responsibilities only. This document records approved boundaries and current implementation status; it does not authorize work beyond approved decisions.
 
@@ -13,6 +13,7 @@
 | 1.0.1 | 2026-12-23 | Aligns provider configuration with the published DatabaseProvider enum, removes the unnecessary Application → SharedKernel package reference, and records the two reconciliation decisions. |
 | 1.0.2 | 2026-12-23 | Defines the Domain source organization convention: aggregate entities under Entities by subdomain, value objects under ValueObjects, and enumerations under Enums. |
 | 1.0.3 | 2026-12-23 | Documents the implemented Product/Deployment Application command handlers, repository/unit-of-work/audit ports, transactional orchestration and the boundary between tested Application contracts and pending Infrastructure adapters. |
+| 1.0.4 | 2026-12-23 | Documents the initial EF Core Infrastructure adapters, provider-neutral persistence configuration, durable audit sequence, serializable unit of work, provider constraint translation, cross-provider validation and explicit limitations. |
 
 ## 1. Purpose and scope
 
@@ -46,7 +47,7 @@ flowchart TD
 
 Rules:
 
-- API is the composition root and depends on Application and Infrastructure.
+- API is the composition root and depends on Application and Infrastructure. The current Program registers AddKukulcanTenantsApplication() and AddTenantsInfrastructure(builder.Configuration); the host integration test resolves the Product/Deployment repositories, audit writer and unit of work without running startup migrations or seeding.
 - Application depends on Domain.
 - Infrastructure implements Application ports and depends on Domain and KUKULCAN.SharedKernel.Database.
 - Domain may depend on KUKULCAN.SharedKernel primitives only.
@@ -83,7 +84,7 @@ The graph describes compile-time dependency direction, not runtime call directio
 - Handlers enforce use-case preconditions and cross-aggregate rules, including preventing Product deactivation while an Active Deployment exists and requiring an Active owning Product for Deployment publication/reactivation.
 - `TransactionalCommandHandler` coordinates Begin → use case/audit → Save → Commit, rolls back failed Results and exceptions, and translates `ConcurrencyException` into a failed Result.
 - Application owns `IProductRepository`, `IDeploymentRepository`, `IUnitOfWork` and `IAuditEventWriter`; no handler depends on a concrete persistence or audit implementation.
-- These commands and transaction contracts are unit-tested. Concrete Infrastructure adapters, durable AuditEvent persistence/sequence allocation, database isolation/locking and database-enforced optimistic concurrency are not implemented yet.
+- These commands and transaction contracts are unit-tested. The initial Infrastructure increment now backs the Product/Deployment repository, unit-of-work and audit-writer ports with EF Core adapters, durable audit sequence allocation, serializable transactions and database-enforced optimistic concurrency.
 - Does not depend on HTTP, API DTOs, EF Core, database providers or Infrastructure implementations.
 
 ### 3.3 Domain
@@ -107,6 +108,16 @@ The graph describes compile-time dependency direction, not runtime call directio
 - Implements transaction/concurrency mechanisms and technical error translation.
 - Does not own business rules or HTTP transport.
 
+**Implemented initial Product/Deployment persistence increment**
+
+- TenantsDbContext extends the shared KukulcanDbContextBase and registers explicit EF Core configurations for Product, Deployment, SaaS Deployment reservations, audit events and aggregate audit sequences.
+- Product and Deployment repositories implement the Application-owned ports. SaaS one-Deployment-per-Product uniqueness is preserved across lifecycle states by a durable reservation row; On-Premises deployments are not subject to that SaaS reservation.
+- ProductCode and DeploymentCode use 64-character limits and provider-specific binary collations (SQL Server Latin1_General_100_BIN2, PostgreSQL C, MySQL utf8mb4_bin) so canonical code uniqueness is not affected by case-insensitive/default collation behavior.
+- Audit events and aggregate sequence allocation are persisted in the same unit of work as aggregate changes. Aggregate sequence rows and Product/Deployment rows use optimistic concurrency tokens.
+- The unit of work uses explicit Serializable transactions and translates EF concurrency and provider unique-constraint failures into the shared concurrency failure contract. Provider error codes are recognized for SQL Server, PostgreSQL and MySQL.
+- Provider-specific migration assembly names are selected explicitly, but no migration has been created or applied. Automatic migration and startup seeding are disabled. Automatic EF retry strategies are disabled because retrying execution strategies cannot safely wrap the explicit Serializable transaction workflow as currently implemented.
+- GlobalCatalogTenantContext is registered for the current global catalogue entities. Domain-event dispatch is not configured; tracked entities implementing IHasDomainEvents cause a fail-fast error until transactional dispatch is designed and implemented.
+
 ### 3.5 Provider-specific migrations
 
 - Each supported database provider has a separate migration project.
@@ -127,7 +138,7 @@ The graph describes compile-time dependency direction, not runtime call directio
 - KUKULCAN.SharedKernel.Database 1.1.0 is present in central package management and the restored package cache with NuGet package metadata, README and XML API documentation. Infrastructure references it; its nuspec also declares a dependency on SharedKernel 1.0.0.
 - The Database package documents KukulcanDatabaseOptions, Kukulcan:Database, ConnectionString, DatabaseProvider, IUnitOfWork and provider registration responsibilities. Its published DatabaseProvider enum members are SqlServer, PostgresSql and MySql; the Tenants provider configuration uses these exact names.
 - The Application project previously had a direct SharedKernel package reference, although the approved Issue #7 dependency graph explicitly shows Domain → SharedKernel and does not include Application → SharedKernel. The unnecessary reference has now been removed; no Application source code used that package.
-- No production C# source in the current Application, Domain or Infrastructure projects yet calls these package APIs. The package references establish published dependency boundaries, not completed runtime integration; API usage and runtime integration remain outside Issue #7.
+- Infrastructure consumes the shared database base context and provider configuration contracts for the initial persistence implementation. The API composition root registers the Application and Infrastructure service registrations. Infrastructure unit tests and API integration tests cover the adapters and host dependency registration; separate disposable-database integration runs validate SQL Server 2022 CU14, PostgreSQL 16 and MySQL 8.4. The full Release solution test run reports 104 passed and 3 opt-in provider tests skipped; the skipped provider tests passed when run individually. Infrastructure assembly coverage is 87.42% line and 48.78% branch. Test-only dependencies include EF Core InMemory, EF Core SQLite and coverlet collector. This implementation is an Issue #8 delivery increment and does not change Issue #7 ownership or acceptance criteria.
 - HostAuth and i18n are not referenced as NuGet packages in the current solution. HostAuth is a host-facing integration boundary; i18n is an independent HTTP service, not an assumed package. Their published integration contracts must be verified before implementation or dependency adoption.
 
 This inventory verifies the presence and published documentation of the two currently referenced packages; it does not claim that every future component contract has already been validated or that the current scaffold has completed runtime integration.
