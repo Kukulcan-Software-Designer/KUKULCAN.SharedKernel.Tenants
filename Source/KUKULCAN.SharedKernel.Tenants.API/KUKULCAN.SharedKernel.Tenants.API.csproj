@@ -21,6 +21,13 @@
   <ItemGroup>
     <ProjectReference Include="../KUKULCAN.SharedKernel.Tenants.Application/KUKULCAN.SharedKernel.Tenants.Application.csproj" />
     <ProjectReference Include="../KUKULCAN.SharedKernel.Tenants.Infrastructure/KUKULCAN.SharedKernel.Tenants.Infrastructure.csproj" />
+    <ProjectReference Include="../KUKULCAN.SharedKernel.Tenants.Migrations.MySql/KUKULCAN.SharedKernel.Tenants.Migrations.MySql.csproj" />
+    <ProjectReference Include="../KUKULCAN.SharedKernel.Tenants.Migrations.PostgreSql/KUKULCAN.SharedKernel.Tenants.Migrations.PostgreSql.csproj" />
+    <ProjectReference Include="../KUKULCAN.SharedKernel.Tenants.Migrations.SqlServer/KUKULCAN.SharedKernel.Tenants.Migrations.SqlServer.csproj" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
   </ItemGroup>
 </Project>

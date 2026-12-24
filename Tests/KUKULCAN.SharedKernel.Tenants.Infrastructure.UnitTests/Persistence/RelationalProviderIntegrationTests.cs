@@ -144,6 +144,209 @@ public sealed class RelationalProviderIntegrationTests
         }
     }
 
+    [TestCase(DatabaseProvider.SqlServer, "KUKULCAN_TEST_DISPOSABLE_SQLSERVER_CONNECTIONSTRING")]
+    [TestCase(DatabaseProvider.PostgresSql, "KUKULCAN_TEST_DISPOSABLE_POSTGRESQL_CONNECTIONSTRING")]
+    [TestCase(DatabaseProvider.MySql, "KUKULCAN_TEST_DISPOSABLE_MYSQL_CONNECTIONSTRING")]
+    public async Task Provider_PersistsLegalIdentityHistoryAndCurrentIdentifierUniqueness(
+        DatabaseProvider provider, string variableName)
+    {
+        string? connectionString = Environment.GetEnvironmentVariable(variableName);
+        if (string.IsNullOrWhiteSpace(connectionString))
+            Assert.Ignore($"Set {variableName} to an isolated disposable test database to run this provider integration test.");
+
+        EnsureDisposableDatabaseName(connectionString);
+        await using TenantsDbContext context = CreateContext(provider, connectionString);
+        await context.Database.EnsureDeletedAsync();
+        try
+        {
+            Assert.That(await context.Database.EnsureCreatedAsync(), Is.True);
+            DateTimeOffset start = DateTimeOffset.Parse("2026-01-01T00:00:00Z");
+            DateTimeOffset recorded = DateTimeOffset.Parse("2026-01-02T00:00:00Z");
+            Tenant firstTenant = Tenant.Create(Guid.NewGuid(), TenantProfile.SaaS, start);
+            Tenant secondTenant = Tenant.Create(Guid.NewGuid(), TenantProfile.SaaS, start);
+            TenantLegalIdentity firstIdentity = TenantLegalIdentity.Create(Guid.NewGuid(), firstTenant.TenantId,
+                "ES", "TAX_ID", Guid.NewGuid(), "B-123", "B123", start, recorded,
+                "Official registry", "evidence-1", CreateIntegrationActor());
+            context.Tenants.AddRange(firstTenant, secondTenant);
+            context.TenantLegalIdentities.Add(firstIdentity);
+            await context.SaveChangesAsync();
+
+            string table = QuoteIdentifier(provider, "TenantLegalIdentityVersions");
+            string columns = string.Join(", ", new[]
+            {
+                "TenantLegalIdentityVersionId", "TenantLegalIdentityId", "CurrentVersionIdentityId", "VersionNumber",
+                "JurisdictionCode", "IdentifierType", "OriginalIdentifier", "NormalizedIdentifier",
+                "CurrentNormalizedIdentifier", "ValidFromUtc", "ValidUntilUtc", "SourceReference",
+                "EvidenceReference", "RecordedAtUtc", "ActorType", "ActorId", "ActorSource", "ActorDisplayReference"
+            }.Select(column => QuoteIdentifier(provider, column)));
+            string values = string.Join(", ", Enumerable.Range(0, 18).Select(index => $"{{{index}}}"));
+            string insert = $"INSERT INTO {table} ({columns}) VALUES ({values})";
+            object[] parameters =
+            [
+                Guid.NewGuid(), firstIdentity.TenantLegalIdentityId, firstIdentity.TenantLegalIdentityId, 2,
+                "ES", "TAX_ID", "B-789", "B789", "B789", start.AddMonths(1).UtcDateTime, null!,
+                "Official registry", null!, recorded.AddMonths(1).UtcDateTime, "Human",
+                "integration-admin-2", "HostAuth", null!
+            ];
+            await Assert.CatchAsync<DbException>(async () =>
+                await context.Database.ExecuteSqlRawAsync(insert, parameters));
+
+            context.TenantLegalIdentities.Add(TenantLegalIdentity.Create(Guid.NewGuid(), secondTenant.TenantId,
+                "ES", "TAX_ID", Guid.NewGuid(), "B-123", "B123", start, recorded,
+                "Official registry", "evidence-2", CreateIntegrationActor()));
+            await using (var unitOfWork = new TenantsUnitOfWork(context))
+                await Assert.ThrowsAsync<ConcurrencyException>(async () => await unitOfWork.SaveChangesAsync());
+            context.ChangeTracker.Clear();
+
+            TenantLegalIdentity persistedIdentity = await context.TenantLegalIdentities.IgnoreQueryFilters()
+                .Include(identity => identity.Versions)
+                .SingleAsync(identity => identity.TenantLegalIdentityId == firstIdentity.TenantLegalIdentityId);
+            persistedIdentity.AddVersion(Guid.NewGuid(), "B-456", "B456", start.AddMonths(2),
+                recorded.AddMonths(2), "Official registry", "evidence-3", CreateIntegrationActor());
+            await context.SaveChangesAsync();
+
+            context.TenantLegalIdentities.Add(TenantLegalIdentity.Create(Guid.NewGuid(), secondTenant.TenantId,
+                "ES", "TAX_ID", Guid.NewGuid(), "B-123", "B123", start, recorded,
+                "Official registry", "evidence-2", CreateIntegrationActor()));
+            await context.SaveChangesAsync();
+
+            await using TenantsDbContext verification = CreateContext(provider, connectionString);
+            Assert.That(await verification.TenantLegalIdentityVersions.CountAsync(version =>
+                version.CurrentNormalizedIdentifier == "B123"), Is.EqualTo(1));
+            Assert.That(await verification.TenantLegalIdentityVersions.CountAsync(version =>
+                version.CurrentNormalizedIdentifier == "B456"), Is.EqualTo(1));
+            TenantLegalIdentityVersion historical = await verification.TenantLegalIdentityVersions
+                .SingleAsync(version => version.NormalizedIdentifier == "B123" &&
+                    version.CurrentNormalizedIdentifier == null);
+            Assert.That(historical.ValidUntilUtc, Is.EqualTo(start.AddMonths(2)));
+            Assert.That(historical.Actor.ActorSource, Is.EqualTo("HostAuth"));
+        }
+        finally
+        {
+            await context.Database.EnsureDeletedAsync();
+        }
+    }
+
+    [TestCase(DatabaseProvider.SqlServer, "KUKULCAN_TEST_DISPOSABLE_SQLSERVER_CONNECTIONSTRING")]
+    [TestCase(DatabaseProvider.PostgresSql, "KUKULCAN_TEST_DISPOSABLE_POSTGRESQL_CONNECTIONSTRING")]
+    [TestCase(DatabaseProvider.MySql, "KUKULCAN_TEST_DISPOSABLE_MYSQL_CONNECTIONSTRING")]
+    public async Task Provider_PersistsLocationVersionPurposesAndCurrentDesignationUniqueness(
+        DatabaseProvider provider, string variableName)
+    {
+        string? connectionString = Environment.GetEnvironmentVariable(variableName);
+        if (string.IsNullOrWhiteSpace(connectionString))
+            Assert.Ignore($"Set {variableName} to an isolated disposable test database to run this provider integration test.");
+
+        EnsureDisposableDatabaseName(connectionString);
+        await using TenantsDbContext context = CreateContext(provider, connectionString);
+        await context.Database.EnsureDeletedAsync();
+        try
+        {
+            Assert.That(await context.Database.EnsureCreatedAsync(), Is.True);
+            DateTimeOffset start = DateTimeOffset.Parse("2026-01-01T00:00:00Z");
+            DateTimeOffset recorded = DateTimeOffset.Parse("2026-01-02T00:00:00Z");
+            Tenant tenant = Tenant.Create(Guid.NewGuid(), TenantProfile.SaaS, start);
+            TenantLocationAddress firstAddress = TenantLocationAddress.Create(
+                "ES", "Catalonia", "Barcelona", "Eixample", "08001", "Old address", null, null);
+            TenantLocationAddress secondAddress = TenantLocationAddress.Create(
+                "ES", "Catalonia", "Barcelona", "Eixample", "08002", "New address", "Floor 2", null);
+            Guid firstCalendarVersionId = Guid.NewGuid();
+            Guid secondCalendarVersionId = Guid.NewGuid();
+            TenantLocation mainLegal = TenantLocation.Create(Guid.NewGuid(), tenant.TenantId,
+                Guid.NewGuid(), firstAddress, "Europe/Madrid", firstCalendarVersionId, true,
+                start, recorded, "Official registry", "location-evidence-1",
+                CreateIntegrationActor(), [TenantLocationPurpose.Legal, TenantLocationPurpose.Fiscal]);
+            context.Tenants.Add(tenant);
+            context.TenantLocations.Add(mainLegal);
+            await context.SaveChangesAsync();
+
+            await using (TenantsDbContext duplicateMainContext = CreateContext(provider, connectionString))
+            {
+                duplicateMainContext.TenantLocations.Add(TenantLocation.Create(Guid.NewGuid(), tenant.TenantId,
+                    Guid.NewGuid(), TenantLocationAddress.Create("ES", null, "Madrid", null, null, "Test address", null, null), "Europe/Madrid", null, true, start.AddDays(1), recorded.AddDays(1), "Official registry", null,
+                    CreateIntegrationActor(), []));
+                await Assert.ThrowsAsync<DbUpdateException>(async () =>
+                    await duplicateMainContext.SaveChangesAsync());
+            }
+
+            await using (TenantsDbContext duplicateLegalContext = CreateContext(provider, connectionString))
+            {
+                duplicateLegalContext.TenantLocations.Add(TenantLocation.Create(Guid.NewGuid(), tenant.TenantId,
+                    Guid.NewGuid(), TenantLocationAddress.Create("ES", null, "Madrid", null, null, "Test address", null, null), "Europe/Madrid", null, false, start.AddDays(1), recorded.AddDays(1), "Official registry", null,
+                    CreateIntegrationActor(), [TenantLocationPurpose.Legal]));
+                await Assert.ThrowsAsync<DbUpdateException>(async () =>
+                    await duplicateLegalContext.SaveChangesAsync());
+            }
+
+            mainLegal.AddVersion(Guid.NewGuid(), secondAddress, "Europe/Paris", secondCalendarVersionId,
+                false, start.AddMonths(1), recorded.AddMonths(1),
+                "Official registry", "location-evidence-2", CreateIntegrationActor(),
+                [TenantLocationPurpose.Operational]);
+            await context.SaveChangesAsync();
+
+            await using (TenantsDbContext additionalContext = CreateContext(provider, connectionString))
+            {
+                TenantLocation fiscal = TenantLocation.Create(Guid.NewGuid(), tenant.TenantId,
+                    Guid.NewGuid(), TenantLocationAddress.Create("ES", null, "Madrid", null, null, "Test address", null, null), "Europe/Madrid", null, false, start, recorded, "Tax authority", null,
+                    CreateIntegrationActor(), [TenantLocationPurpose.Fiscal]);
+                TenantLocation operational = TenantLocation.Create(Guid.NewGuid(), tenant.TenantId,
+                    Guid.NewGuid(), TenantLocationAddress.Create("ES", null, "Madrid", null, null, "Test address", null, null), "Europe/Madrid", null, false, start, recorded, "Operations registry", null,
+                    CreateIntegrationActor(), [TenantLocationPurpose.Operational]);
+                additionalContext.TenantLocations.AddRange(fiscal, operational);
+                await additionalContext.SaveChangesAsync();
+            }
+
+            await using TenantsDbContext verification = CreateContext(provider, connectionString);
+            TenantLocation persisted = await verification.TenantLocations.IgnoreQueryFilters()
+                .Include(location => location.Versions)
+                .ThenInclude(version => version.PurposeAssociations)
+                .SingleAsync(location => location.TenantLocationId == mainLegal.TenantLocationId);
+            Assert.Multiple(() =>
+            {
+                Assert.That(persisted.Versions, Has.Count.EqualTo(2));
+                Assert.That(persisted.CurrentVersion.IsMain, Is.False);
+                Assert.That(persisted.CurrentVersion.Address, Is.EqualTo(secondAddress));
+                Assert.That(persisted.CurrentVersion.TimeZoneId, Is.EqualTo("Europe/Paris"));
+                Assert.That(persisted.CurrentVersion.TerritorialCalendarVersionId, Is.EqualTo(secondCalendarVersionId));
+                Assert.That(persisted.Versions.Single(version => version.VersionNumber == 1).Address,
+                    Is.EqualTo(firstAddress));
+                Assert.That(persisted.Versions.Single(version => version.VersionNumber == 1).TimeZoneId,
+                    Is.EqualTo("Europe/Madrid"));
+                Assert.That(persisted.Versions.Single(version => version.VersionNumber == 1).TerritorialCalendarVersionId,
+                    Is.EqualTo(firstCalendarVersionId));
+                Assert.That(persisted.CurrentVersion.Purposes,
+                    Is.EquivalentTo(new[] { TenantLocationPurpose.Operational }));
+                Assert.That(persisted.Versions.Single(version => version.VersionNumber == 1)
+                    .Purposes, Is.EquivalentTo(new[]
+                    {
+                        TenantLocationPurpose.Legal,
+                        TenantLocationPurpose.Fiscal
+                    }));
+                Assert.That(verification.TenantLocationVersions.IgnoreQueryFilters()
+                    .Count(version => version.CurrentMainTenantId == tenant.TenantId), Is.EqualTo(0));
+                Assert.That(verification.TenantLocationVersionPurposes.IgnoreQueryFilters()
+                    .Count(purpose => purpose.CurrentLegalTenantId == tenant.TenantId), Is.EqualTo(0));
+                Assert.That(verification.TenantLocations.IgnoreQueryFilters().Count(), Is.EqualTo(3));
+            });
+        }
+        finally
+        {
+            await context.Database.EnsureDeletedAsync();
+        }
+    }
+
+    private static string QuoteIdentifier(DatabaseProvider provider, string identifier)
+        => provider switch
+        {
+            DatabaseProvider.SqlServer => $"[{identifier}]",
+            DatabaseProvider.PostgresSql => $"\"{identifier}\"",
+            DatabaseProvider.MySql => $"`{identifier}`",
+            _ => throw new ArgumentOutOfRangeException(nameof(provider))
+        };
+
+    private static ActorReference CreateIntegrationActor()
+        => ActorReference.Create(ActorType.Human, "integration-admin", "HostAuth", null);
+
     private static TenantsDbContext CreateContext(DatabaseProvider provider, string connectionString)
         => new(Options.Create(new KukulcanDatabaseOptions
         {

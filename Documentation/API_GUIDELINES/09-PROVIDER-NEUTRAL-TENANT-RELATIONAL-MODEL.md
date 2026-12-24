@@ -1,10 +1,10 @@
 # Provider-Neutral Tenant Relational Model
 
-**Document version:** 1.0.20
+**Document version:** 1.0.36
 
-**Status:** Issue #8 — approved relational design and subsequent clarifications consolidated; Product/Deployment Domain, Application and initial EF Core Infrastructure persistence implemented and validated on SQL Server, MySQL and PostgreSQL; remaining model mappings and provider-specific migrations pending
+**Status:** Issue #8 — relational model and prior increments consolidated; Product/Deployment, Tenant identity/profile, legal identity/version, Tenant location/version/purpose, TenantSuspension and TenantReactivationRequest Domain/EF mappings implemented; suspension creation and reactivation request/evidence/review/authorization/execution Application workflow implemented with transactional audit and provider-compatible one-open-request uniqueness; cause/evidence verification and fresh execution blockers are persisted; Auth, evidence and eligibility adapters remain fail-closed; trusted HTTP endpoints and the broader suspension request/approval workflow remain pending; direct reactivation entry points are internal to the trusted Application assembly; On-Premises cardinality, location lookup indexes and polymorphic AuditEvent aggregate/actor validation remain pending; TerritorialCalendar design approved but implementation, resolver, FK compatibility and provider migrations remain pending
 
-**Last updated:** 2026-12-23
+**Last updated:** 2026-12-24
 
 ## Document revision history
 
@@ -31,12 +31,28 @@
 | 1.0.18 | 2026-12-23 | Reconciled the design-to-implementation boundary with the first completed Domain increment for Product and Deployment, and identified the remaining implementation work. |
 | 1.0.19 | 2026-12-23 | Records the eight implemented Product/Deployment Application lifecycle commands, transactional orchestration contracts and audit drafts; clarifies that concrete Infrastructure persistence, durable audit and database enforcement remain pending. |
 | 1.0.20 | 2026-12-23 | Records the initial Product/Deployment EF Core mappings and repositories, durable audit sequence, SaaS Deployment reservation, provider-specific binary collations, serializable unit of work and cross-provider validation; distinguishes remaining model mappings and migrations. |
+| 1.0.21 | 2026-12-23 | Defines the immutable Tenant catalogue profile and separates SaaS lifecycle state into the one-to-one SaaSTenantLifecycle table; On-Premises Tenant records have no lifecycle row or State column. Records the completed Tenant identity/lifecycle Domain and EF Core persistence increment. |
+| 1.0.22 | 2026-12-23 | Defines stable TenantLegalIdentity records and immutable TenantLegalIdentityVersion history, temporal closure, actor/provenance snapshots, current-identifier uniqueness and provider-neutral mappings/repository implementation. |
+| 1.0.23 | 2026-12-23 | Makes the at-most-one-current-version marker explicit and requires aggregate current-version selection and version ordering to be independent of EF Core navigation materialization order. |
+| 1.0.24 | 2026-12-23 | Records the Tenants physical schema convention: SQL Server/PostgreSQL use schema `Tenants`; MySQL leaves schema metadata unset and uses the database selected by the connection string, matching the i18n provider implementation. |
+| 1.0.25 | 2026-12-23 | Separates stable TenantLocation identity from immutable temporal TenantLocationVersion records; moves Main designation and Legal/Fiscal/Operational purposes to version-specific data and defines provider-neutral current Main/Legal uniqueness markers and restrictive relationships. |
+| 1.0.26 | 2026-12-23 | Defines and implements the immutable structured TenantLocationAddress value object, required IANA TZDB TimeZoneId, optional TerritorialCalendarVersionId GUID snapshot and provider-neutral EF Core address/time-zone/calendar-reference columns; records that the calendar FK and jurisdiction/scope compatibility validation depend on the later calendar aggregate. |
+| 1.0.27 | 2026-12-23 | Specifies territorial calendar scope and territory identity, versioned ordinary working-week definitions, immutable published calendar-day exceptions, territorial compatibility with TenantLocationVersion, publication/supersession rules and relational integrity requirements. |
+| 1.0.28 | 2026-12-23 | Defines authoritative territory resolution through an Application port, immutable calendar-assignment snapshots and current-versus-historical calendar-version references; replaces obsolete TenantLocationType index guidance with indexes matching the approved location/version/purpose model. |
+| 1.0.29 | 2026-12-23 | Consolidates the approved complete territorial hierarchy resolver contract, effective national/territorial holiday sets, configurable working-week grace calculation, explicit calendar-version adoption, first-publication initialization exception, aggregate concurrency for Draft day edits and non-redundant calendar-day indexing. |
+| 1.0.30 | 2026-12-24 | Reconciles implementation status with the current Domain and EF Core code: records TenantLocation persistence, the SaaS Deployment reservation-table mechanism, implemented and pending indexes, unimplemented On-Premises cardinality enforcement, and the remaining polymorphic AuditEvent aggregate/actor validation gaps. |
+| 1.0.31 | 2026-12-24 | Clarifies the implementation boundary: TenantLocation Domain and EF mappings are implemented, TenantLegalIdentity has its Application repository port/adapter, while TenantLocation maintenance and legal-identity use cases/endpoints remain pending. |
+| 1.0.32 | 2026-12-24 | Separates implemented Tenant lifecycle state-transition primitives and persistence from the pending authorized administrative workflows; documents the unguarded direct Suspended-to-Active transition as an implementation gap. |
+| 1.0.33 | 2026-12-24 | Restricts the low-level Activate method to PendingActivation, closing direct Suspended-to-Active mutation; the approved reactivation request/review/authorization/execution workflow remains pending. |
+| 1.0.34 | 2026-12-24 | Adds TenantSuspension and TenantReactivationRequest persistence, exact composite suspension references, immutable evidence snapshots, latest-suspension FK, provider-compatible open-request uniqueness and the Application reactivation workflow; external authorization/eligibility adapters remain fail-closed. |
+| 1.0.35 | 2026-12-24 | Records transactional suspension creation, cause/evidence verification during review and execution, the expanded persisted blocker snapshot and fresh blocker validation before atomic reactivation; external adapters remain fail-closed. |
+| 1.0.36 | 2026-12-24 | Reconciles the implementation summary with the delivered reactivation workflow and records the approved functional independence of Tenants from Auth/HostAuth and the production HTTP integration gate. |
 
 ## 1. Purpose, scope and normative status
 
 This document is the authoritative technical specification for GitHub Issue #8, **Design the provider-neutral tenant relational model**. It consolidates the 66 numbered decisions approved for the issue and the subsequent approved clarifications on evidence storage before initial Tenant creation, conditional ContractPeriod calendar references, ActorReference persistence, immutable evidence-retention policy versioning, primary evidence-storage location tracking and explicit relationships between storage migrations and replicas and their exact copy/verification operations. It defines the logical relational model, identifiers, cardinalities, integrity constraints, indexes, temporal rules, profile isolation and persistence behavior required before provider-specific migrations are designed.
 
-This is the authoritative design specification for the full relational model. Implementation is proceeding in independent, test-driven increments. Product and Deployment Domain aggregates implement their Draft/Active/Inactive lifecycle, explicit publication and post-publication code immutability. The Application layer also implements eight commands for creating, publishing, deactivating and reactivating these aggregates, with expected-version checks where applicable, cross-aggregate validation, audit-event drafts and transaction orchestration through ports. Concrete Product/Deployment repository and unit-of-work adapters, durable AuditEvent storage and sequence allocation, EF Core mappings, database-level uniqueness and optimistic concurrency for the implemented aggregates are now implemented and validated against SQL Server, MySQL and PostgreSQL. This does not imply implementation of the remaining entity aggregates, their mappings, external evidence-storage adapters, provider-specific migrations, API endpoints or remaining runtime behavior. MUST, MUST NOT, SHOULD and MAY express requirement strength.
+This is the authoritative design specification for the full relational model. Implementation is proceeding in independent, test-driven increments. Product and Deployment Domain aggregates implement their Draft/Active/Inactive lifecycle, explicit publication and post-publication code immutability. The Application layer implements eight lifecycle commands for these aggregates, with expected-version checks where applicable, cross-aggregate validation, audit-event drafts and transaction orchestration through ports. Concrete Product/Deployment repositories, the TenantLegalIdentity repository port/adapter, unit-of-work and audit adapters, durable AuditEvent storage and sequence allocation, EF Core mappings, database-level uniqueness and optimistic concurrency are implemented. Tenant identity/profile and low-level SaaS lifecycle state-transition primitives, legal identity/version and location/version/purpose/address/time-zone Domain models and their initial EF Core mappings are implemented. The Tenant lifecycle methods provide low-level state transitions; the suspension-record creation command and the reactivation request/evidence/review/authorization/rejection/execution Application workflow, transactional audit and execution-time blocker revalidation are implemented. Auth/HostAuth, authoritative evidence and eligibility adapters remain fail-closed, and trusted HTTP endpoints plus the broader suspension request/approval workflow remain pending. In particular, SaaSTenantLifecycle.Activate() permits only PendingActivation → Active and rejects Suspended → Active; reactivation is performed only through the controlled Application workflow. TenantLocationVersion persists an immutable structured address, a required IANA TZDB TimeZoneId and an optional TerritorialCalendarVersionId GUID snapshot. The calendar identifier remains a nullable scalar reference until the TerritorialCalendar aggregate and its relational FK/compatibility enforcement are implemented. The calendar specification defines jurisdiction, territorial scope/code, effective national-and-territorial holiday sets, versioned WorkingWeekMask, immutable published date overrides, explicit version adoption, the full canonical territorial hierarchy resolver contract and aggregate-level concurrency for Draft day edits. The calendar design is approved; no calendar aggregate, resolver port/adapter, calendar FK enforcement or calendar tests have been implemented. The location slice has Domain tests, relational model tests and SQLite persistence tests. SQL Server, PostgreSQL and MySQL disposable-provider integration cases for Product/Deployment, legal identity and location are defined; all nine opt-in provider cases were skipped in the latest full Release run because their disposable-database connection variables were not configured. Provider model/schema generation tests for the three engines passed. The current TenantLocation EF mapping implements the unique location/version, current-version, current-Main and current-Legal indexes; EF Core also creates the Tenant FK lookup index by convention. The separately specified `(TenantId, ValidFromUtc)` history index and `TerritorialCalendarVersionId` lookup index are not present yet; the latter remains pending with the calendar FK. The current source also does not yet enforce exactly one On-Premises Tenant per installation or the single protected Tenant association for an On-Premises Deployment; DeploymentTenant and installation orchestration remain unimplemented. The current AuditEvent writer allocates and persists aggregate sequence numbers but does not independently validate the polymorphic AggregateType/AggregateId reference against the target aggregate or constrain ActorType to the approved Human/Service/System vocabulary; these remain implementation gaps against the normative audit constraint in section 8.1. Remaining aggregates and adapters, provider-specific migrations, API endpoints and remaining runtime behavior are pending. MUST, MUST NOT, SHOULD and MAY express requirement strength.
 
 ### 1.1 Scope
 
@@ -169,12 +185,21 @@ A Deployment is created in Draft. Its ProductId and DeploymentType are immutable
 
 Tenant identifies one company/legal or legally recognized business identity in its own catalogue authority.
 
-- TenantId is a UUID/GUID primary key, permanent, immutable, never reused or transferred.
-- In SaaS, TenantId is unique in the central catalogue.
-- In On-Premises, TenantId is unique only in the local installation authority and independent of all other catalogues.
-- SaaS lifecycle states are PendingActivation, Active, Suspended and Archived. The On-Premises Tenant does not use this central SaaS lifecycle.
-- Legal identity and descriptive changes do not change TenantId.
-- Tenant records with relationships or history are not physically deleted.
+| Attribute | Rule |
+|---|---|
+| TenantId | UUID/GUID primary key; permanent, immutable, never reused or transferred |
+| Profile | Required immutable catalogue profile: SaaS or OnPremises |
+| CreatedAtUtc | Required normalized UTC creation instant |
+| Version | Optimistic concurrency token |
+
+- In SaaS, TenantId is unique in the central catalogue. In On-Premises, TenantId is unique only in the local installation authority and independent of all other catalogues.
+- Profile identifies the catalogue authority and cannot be changed after creation. SaaS and On-Premises remain physically isolated in separate database/catalogue authorities.
+- Tenant has no `State` attribute. SaaS lifecycle state is persisted separately in `SaaSTenantLifecycle`, whose TenantId is its primary key and whose composite (TenantId, Profile) foreign key references the matching Tenant identity/profile with restrictive deletion. Its immutable Profile discriminator is fixed to SaaS and is protected by a database check constraint.
+- A SaaSTenantLifecycle row exists only for a SaaS Tenant. Creating a SaaS Tenant aggregate creates its companion lifecycle record atomically; its required State starts as PendingActivation and its Version is an optimistic concurrency token. An On-Premises Tenant aggregate has no lifecycle object, row or State column.
+- The only SaaS lifecycle transitions are PendingActivation → Active, PendingActivation → Archived, Active → Suspended, Active → Archived, Suspended → Active and Suspended → Archived. Archived is terminal.
+- An On-Premises Tenant has no SaaSTenantLifecycle row and no persisted State column. Local tenant resolution does not depend on the SaaS lifecycle state machine.
+- Domain creation of a SaaSTenantLifecycle for an On-Premises Tenant is rejected. Infrastructure maps Tenant and SaaSTenantLifecycle to separate tables and uses restrictive deletion semantics.
+- Legal identity and descriptive changes do not change TenantId. Tenant records with relationships or history are not physically deleted.
 
 ### 4.4 DeploymentTenant
 
@@ -255,56 +280,130 @@ Contract renewal, modification, cancellation and expiry identify affected Deploy
 
 ### 6.1 TenantLegalIdentity
 
-Legal identifiers are separate from TenantId. A Tenant may have multiple jurisdiction-aware legal identities.
+Legal identifiers are separate from TenantId. A Tenant may have multiple jurisdiction-aware legal identities, including identifiers issued under different jurisdictions or identifier types.
 
-A TenantLegalIdentity record groups one jurisdiction/type-specific legal identifier for a Tenant. Its immutable TenantLegalIdentityVersion records carry the original and normalized values, provenance and validity interval. The normalized value is used for comparison; the original official value is preserved.
+`TenantLegalIdentity` is the stable identity grouping one Tenant, one jurisdiction and one identifier type. It has a UUID/GUID `TenantLegalIdentityId`, required `TenantId`, immutable canonical `JurisdictionCode` and `IdentifierType` (uppercase ASCII letters, digits, dot or underscore; maximum 64 characters each), and an integer optimistic-concurrency `Version`. Its Tenant FK uses restrictive deletion. The jurisdiction and identifier type cannot be changed after creation; a different jurisdiction/type requires a separate identity record. Creation also creates the first version atomically.
 
-The uniqueness rule applies to current TenantLegalIdentityVersion values by (JurisdictionCode, IdentifierType, NormalizedValue) within one catalogue. The same value may occur in historical versions of the same identity, but it cannot be assigned to two Tenants at the same time in the same catalogue. An identifier becomes available to another Tenant only after its current validity ends. Concurrent assignment must be protected transactionally. SaaS and On-Premises catalogues enforce uniqueness independently.
+The identity has a one-to-many relationship to `TenantLegalIdentityVersion`. The version stores immutable snapshots of JurisdictionCode and IdentifierType, and a composite FK `(TenantLegalIdentityId, JurisdictionCode, IdentifierType)` references the corresponding identity key. This prevents a version from carrying a different jurisdiction/type from its parent. The aggregate resolves its current version by the open-ended validity interval (`ValidUntilUtc IS NULL`) and exposes history ordered by VersionNumber; correctness must not depend on database/navigation materialization order.
+
+The uniqueness rule applies to current versions by `(JurisdictionCode, IdentifierType, NormalizedIdentifier)` within one catalogue. `CurrentNormalizedIdentifier` contains the normalized value only while the version is current; it is null after that version is superseded. A unique index on `(JurisdictionCode, IdentifierType, CurrentNormalizedIdentifier)` therefore protects current assignments while allowing historical versions to retain the same identifier. SQL Server uses a filtered unique index for non-null current values; PostgreSQL and MySQL use their multiple-NULL unique-index semantics. All providers use binary comparison semantics for jurisdiction, identifier type and normalized identifier. Concurrent assignment is protected by the database constraint and transactional conflict handling. SaaS and On-Premises catalogues enforce uniqueness independently.
 
 Suspected duplicates produce an administrative alert/review; they do not trigger automatic merge, deletion or transfer.
 
 ### 6.2 TenantLegalIdentityVersion
 
-Each legal identity has immutable versions.
+Each legal identity has monotonically numbered versions. Version payloads are immutable; superseding a current version performs one permitted temporal closure by setting its `ValidUntilUtc` and clearing `CurrentNormalizedIdentifier` exactly once. No original/normalized value, provenance, actor or recording timestamp is overwritten.
 
-- TenantLegalIdentityVersionId is a UUID/GUID.
-- Each version references its TenantLegalIdentity, has a monotonically increasing version number, original and normalized identifier, validity interval, source/evidence, recorded timestamp and actor.
-- Prior versions are immutable.
-- Versions of the same identity cannot have overlapping validity intervals.
-- At most one version is current.
+- `TenantLegalIdentityVersionId` is a UUID/GUID primary key.
+- `TenantLegalIdentityId` is a required FK to the stable identity; `(TenantLegalIdentityId, VersionNumber)` is unique and VersionNumber starts at 1 and increases by one.
+- `CurrentVersionIdentityId` is a nullable provider-neutral uniqueness marker: it equals `TenantLegalIdentityId` only for the current version and is null after temporal closure. A unique index on this marker enforces at most one current version per stable identity on SQL Server, PostgreSQL and MySQL.
+- `JurisdictionCode` and `IdentifierType` are immutable snapshots matching the parent identity.
+- `OriginalIdentifier` preserves the official value; `NormalizedIdentifier` preserves the jurisdiction-normalized comparison value. Each is required and limited to 512 characters.
+- `ValidFromUtc` is required; `ValidUntilUtc` is nullable for the current version and, when present, must be later than ValidFromUtc. Intervals use `[ValidFromUtc, ValidUntilUtc)`.
+- Versions of the same identity cannot have overlapping validity intervals; at most one version is current.
+- `SourceReference` is required (maximum 512 characters) and identifies the official document or authoritative registry source. `EvidenceReference` is an optional opaque reference to supporting evidence (maximum 256 characters); evidence binaries remain in the separate evidence model/storage workflow.
+- `RecordedAtUtc` is required UTC. `Actor` is a required immutable ActorReference snapshot storing ActorType, ActorId, ActorSource and optional DisplayReference; it has no FK to an external identity store.
 - TenantId remains unchanged when legal identity data changes.
 
-### 6.3 TenantLocation and TenantLocationVersion
+### 6.3 TenantLocation, TenantLocationVersion and TenantLocationVersionPurpose
 
-TenantLocation identifies a location belonging to one Tenant. It has a UUID/GUID, Tenant FK, LocationType and optimistic concurrency/version metadata. A Tenant may have multiple Legal, Fiscal, Main and Operational locations.
+TenantLocation is the stable identity of one location belonging to a Tenant. It has a UUID/GUID TenantLocationId, required TenantId FK and optimistic-concurrency Version. It does not own a mutable or exclusive LocationType; its identity remains stable when the location's data, Main designation or purposes change. A Tenant may have multiple location identities.
 
-TenantLocationVersion stores each immutable change to structured address data, classification, validity, provenance and applicable calendar reference. It has its own UUID/GUID and monotonically increasing version. Its structured address includes country, region/state, municipality and postal code, together with the other address components required by the jurisdiction. It also preserves the time-zone reference used to interpret Tenant-local natural contract dates. A relevant location change creates a new version; historical versions are not overwritten.
+TenantLocationVersion stores immutable temporal snapshots for that stable identity. Each version has a UUID/GUID TenantLocationVersionId, required TenantLocationId and TenantId references, monotonically increasing VersionNumber, required TenantLocationAddress, required IANA TZDB TimeZoneId, nullable TerritorialCalendarVersionId GUID, required IsMain, [ValidFromUtc, ValidUntilUtc) validity, RecordedAtUtc, source/evidence references and an immutable ActorReference snapshot. A new version closes the previous current version at its ValidFromUtc; historical address, time-zone, calendar reference and purpose assignments are retained. The aggregate resolves its current version by the open-ended validity interval and orders history by VersionNumber, independently of navigation materialization order. A calendar reference is validated when the version is created; it is not silently rewritten or re-resolved when reference datasets or calendar publications later change.
 
-- At most one current Main location and one current Legal location may exist per Tenant. The Legal/Main classifications are explicit and are not inferred from free-text address fields.
-- Location versions of the same classification cannot overlap in validity.
-- A version may reference a TerritorialCalendarVersionId; when present, that calendar version must be compatible with the location's jurisdiction and territorial scope.
-- Historical operations retain the exact location and calendar version applicable at the time.
-- A missing calendar entry does not imply a holiday or non-working day.
+TenantLocationAddress is an immutable value object with CountryCode (ISO 3166-1 alpha-2), optional AdministrativeArea, Locality, DependentLocality and PostalCode, required AddressLine1 and optional AddressLine2/AddressLine3. PostalCode is text. TimeZoneId uses IANA TZDB identifiers (for example, Europe/Madrid), not Windows time-zone IDs or fixed UTC offsets. TerritorialCalendarVersionId is a nullable GUID snapshot; its relational FK and jurisdiction/territorial-scope/territory compatibility enforcement will be implemented together with the TerritorialCalendarVersion aggregate, rather than represented by a premature placeholder entity.
+
+The location's purposes are not an exclusive classification. TenantLocationVersionPurpose is a separate relation keyed by (TenantLocationVersionId, Purpose), so one version may simultaneously serve Legal, Fiscal and Operational purposes. Approved purpose values are Legal, Fiscal and Operational. Main is not a purpose value: it is the versioned IsMain designation. Purpose changes are represented by creating a new location version with its own purpose associations; previous associations remain historical.
+
+- At most one current Main location may exist per Tenant. CurrentMainTenantId equals TenantId only on a current version where IsMain is true; it is null otherwise. A unique index enforces this rule.
+- At most one current Legal location may exist per Tenant. CurrentLegalTenantId equals TenantId only on a current Legal purpose association; it is null for non-Legal purposes and after temporal closure. A unique index enforces this rule.
+- CurrentVersionTenantLocationId equals TenantLocationId only for the current version and is null after closure. A unique index enforces at most one current version per stable location.
+- Fiscal and Operational purposes are not unique per Tenant; multiple current locations may have either purpose.
+- The Tenant FK, location/version relationship and version/purpose relationship use restrictive deletion. Composite foreign keys preserve the Tenant ownership snapshot across the relationships.
+- Validity uses UTC semi-open intervals. A finite end must be later than its start; version starts for one stable location must increase strictly.
+- Each version persists its structured address, required IANA TZDB TimeZoneId and optional TerritorialCalendarVersionId GUID. Changes to any of these values create a new TenantLocationVersion; historical versions retain their original snapshots. A newly created location version may be assigned only the latest currently Published version of an Active calendar. The exact version reference is immutable. If that calendar version is later superseded or its calendar deactivated, the existing location snapshot retains its exact reference; it is not automatically migrated or revalidated. Such a retained reference is a historical calendar snapshot even if its TenantLocationVersion remains the current location version. Explicit adoption of a newer calendar version requires creating a new TenantLocationVersion. Historical location snapshots may retain Published or Superseded versions, including versions whose calendar identity is now Inactive.
+- Historical operations retain the exact location and calendar version applicable at the time. A missing calendar entry does not imply a holiday or non-working day.
 
 ## 7. Territorial calendar model
 
 ### 7.1 TerritorialCalendar
 
-TerritorialCalendar identifies a jurisdictional/territorial calendar: UUID/GUID TerritorialCalendarId, required canonical CalendarCode (maximum 64 characters) unique within the catalogue, JurisdictionCode, explicit TerritorialScope, Name, Description and Active/Inactive status.
+TerritorialCalendar is the stable identity of one official or administratively maintained calendar for a defined jurisdiction and territory. It has:
 
-A location may reference only a calendar whose jurisdiction and territorial scope are compatible with that location.
+- `TerritorialCalendarId`: permanent UUID/GUID primary key.
+- `CalendarCode`: required canonical business code, maximum 64 characters, unique within the catalogue and immutable after the calendar is first published.
+- `JurisdictionCode`: required canonical code identifying the legal jurisdiction that establishes or recognizes the calendar. It is not interchangeable with the territorial scope or territory identifier.
+- `TerritorialScope`: required closed initial classification: `Country`, `Region`, `Province` or `Municipality`.
+- `TerritoryCode`: required canonical identifier of the concrete territory within the jurisdiction and scope. It is not a display name and must not depend on database collation.
+- `Name`: required display name; `Description`: optional descriptive text.
+- `State`: `Active` or `Inactive`; `Version`: optimistic-concurrency token.
+
+`TerritorialScope` identifies the level of territorial applicability, not the jurisdiction itself. `TerritoryCode` identifies the actual territory at that level. Codes must be canonical, stable, bounded to 64 characters and interpreted together with `JurisdictionCode` and `TerritorialScope`. The initial conventions SHOULD use recognized official identifiers where available (for example ISO 3166-1 alpha-2 for countries and ISO 3166-2 subdivision identifiers for regions/provinces); municipality identifiers use the competent jurisdiction's official municipality code. Where no common external standard exists, the code namespace and issuing authority must be documented in the calendar version's source/provenance. Display names, translations and postal codes are not territory identifiers.
+
+The initial four scope values are deliberately explicit. Adding another territorial level or changing the meaning/encoding of an existing level requires a new approved design decision and a specification revision. Published records must never be silently reinterpreted.
+
+A calendar identity is created in the Inactive state. Its first version may be published while the calendar is Inactive as a one-time initialization exception, solely to make subsequent activation possible. The calendar can be activated only after at least one version has been Published. After that first publication, every further publication requires the calendar to be Active; deactivation blocks new location assignments and publications until explicit, audited reactivation. Deactivation does not invalidate existing references. CalendarCode, JurisdictionCode, TerritorialScope and TerritoryCode identify the calendar's scope and are immutable after its first version is published; changing territorial identity requires a new calendar identity. Name and Description may be updated with optimistic concurrency and audit.
 
 ### 7.2 TerritorialCalendarVersion
 
-TerritorialCalendarVersion has a UUID/GUID, FK to the calendar, monotonically increasing VersionNumber, PublishedAtUtc, official SourceReference, RecordedAtUtc and status Draft, Published or Superseded. The source reference identifies the official publication/update basis for that immutable version.
+TerritorialCalendarVersion is an immutable snapshot of the rules and source material applicable to one calendar identity. It has:
 
-Published versions are immutable. Corrections and updates create a new version; they do not retroactively alter prior published content. Each version preserves its official source and publication date. Publication and supersession are transactional.
+- `TerritorialCalendarVersionId`: permanent UUID/GUID primary key.
+- `TerritorialCalendarId`: required FK to TerritorialCalendar; composite ownership keys preserve the calendar identity.
+- `VersionNumber`: required positive integer, monotonically increasing and unique per calendar.
+- `Version`: required integer optimistic-concurrency token for the version aggregate, including its Draft day collection.
+- `Status`: `Draft`, `Published` or `Superseded`.
+- `PublishedAtUtc`: null while Draft; required when Published or Superseded.
+- `RecordedAtUtc`: required UTC instant when the version was recorded.
+- `SourceReference`: required bounded reference to the official publication, legal instrument or authoritative source supporting the rules; it is immutable after publication.
+- `WorkingWeekMask`: required provider-neutral integer bit mask for the ordinary working days. Bits 0–6 represent ISO weekdays Monday–Sunday respectively; a set bit means working day. Values must be in the range 1–127, so at least one and at most seven distinct weekdays are configured. Domain exposes the corresponding typed weekday set; Infrastructure persists the integer mask consistently across providers. The bit assignment is part of the contract and must not change.
+
+The working week is part of the version, not a global application assumption. A version may define any non-empty combination of one to seven working weekdays; zero working days are invalid, and Monday–Friday is merely one possible configuration. A change to the ordinary working week requires a new version. The published rule content and all working-week values are immutable. The only permitted lifecycle metadata transition is Published to Superseded when a replacement version is published.
+
+A calendar version is created as Draft. Draft versions may be edited and have their day exceptions added, changed or removed. Publication is an explicit transactional transition from Draft to Published and requires a valid non-empty working-week definition, required source provenance and valid day records. A version can be published only once and cannot return to Draft. Publishing a new version makes the previously Published version Superseded in the same transaction; the prior version remains queryable and immutable. A calendar has at most one currently Published version. The first version may be published while its calendar is Inactive only under the one-time initialization exception defined above; subsequent publications require an Active calendar. A new current location-version assignment that includes a calendar must reference the latest Published version while the calendar is Active. Existing location snapshots retain their exact version reference when it later becomes Superseded; no bulk rewrite or automatic adoption occurs. Calendar deactivation prevents new assignments and, after initialization, publications, but does not delete, rewrite or invalidate retained snapshots.
+
+`VersionNumber` is allocated monotonically within the calendar identity and must remain unique under concurrent creation. `Version` is the optimistic-concurrency token for the entire version aggregate: every mutation to its Draft day collection must supply the expected version and atomically increment the parent version. Day rows do not require independent concurrency tokens because all Draft day maintenance is serialized through the parent aggregate. Publication and supersession must be atomic, audited and concurrency-safe. No update to a Published or Superseded version or its child day records is permitted; corrections always create a new Draft version and publish it.
 
 ### 7.3 TerritorialCalendarDay
 
-TerritorialCalendarDay has a UUID/GUID, FK to one calendar version, CalendarDate, DayType, description and source/provenance as applicable.
+TerritorialCalendarDay represents an explicit date-specific exception or override to the ordinary working-week rule of one calendar version. It has:
 
-(TerritorialCalendarVersionId, CalendarDate) is unique. A version may contain multiple years. A calendar update creates a new version and retains previous day definitions. Historical locations and operations retain references to the version applicable at the time.
+- `TerritorialCalendarDayId`: permanent UUID/GUID primary key.
+- `TerritorialCalendarVersionId`: required FK to exactly one calendar version.
+- `CalendarDate`: required date-only value, without time-zone conversion.
+- `DayType`: required classification from the initial closed set: `WorkingDay`, `Weekend`, `PublicHoliday`, `RegionalHoliday`, `LocalHoliday` or `ExceptionalNonWorkingDay`.
+- `Description`: optional bounded explanation.
+- `SourceReference`: optional bounded provenance reference for the individual date when it differs from or supplements the version-level official source.
+
+A day row overrides the ordinary working-week result for its exact date. `WorkingDay` explicitly makes a date working even when its weekday is not in the version's WorkingWeek. `Weekend` explicitly makes a date non-working and is useful for exceptional closures or explicit classification of a date otherwise in the working week. `PublicHoliday`, `RegionalHoliday`, `LocalHoliday` and `ExceptionalNonWorkingDay` make the date non-working. A date with no row is interpreted solely from the version's WorkingWeek; absence of a row never implies a holiday.
+
+The initial `DayType` set is closed. Adding a category or changing the meaning of an existing category requires an explicit design decision and specification revision. Existing published values are never silently remapped. If two authorities or rules would classify the same date differently, the version must resolve that conflict to one effective DayType for the date; duplicate competing rows are not permitted.
+
+`(TerritorialCalendarVersionId, CalendarDate)` is unique. A version may contain multiple calendar years. Dates are stored as logical calendar dates, not UTC instants. Draft versions permit day-row maintenance; once the parent version is Published, day rows are immutable. A corrected date is represented in a new version, preserving the previous version and its exact interpretation.
+
+### 7.4 Territorial compatibility with TenantLocationVersion
+
+A TenantLocationVersion may optionally reference one exact TerritorialCalendarVersion through `TerritorialCalendarVersionId`. Every newly created TenantLocationVersion is a new current assignment/snapshot, including versions created because the address, time zone, Main designation or purpose associations change. If the new version includes a calendar, it must reference the latest Published version of an Active calendar in the same catalogue. Draft and Superseded versions are never eligible for a new assignment. A prior calendar reference must not be copied forward when it has become Superseded or its calendar is Inactive; the new version must adopt the latest eligible Published version. If no eligible compatible version exists, the reference may be absent only when the use case does not require a calendar. Any operation that calculates grace working days must reject a missing calendar reference. Once stored, the exact reference is an immutable snapshot: later publication or calendar deactivation never rewrites or invalidates it. Older TenantLocationVersion records retain their exact references, including Superseded versions and calendars now Inactive. This is historical preservation, not a new assignment. Explicit adoption of a newer version always creates a new TenantLocationVersion.
+
+Compatibility is evaluated using the complete canonical identity tuple `JurisdictionCode`, `TerritorialScope` and `TerritoryCode`, not by country alone. The location's `CountryCode` must match the resolved country. For `Country`, the calendar TerritoryCode must identify that country. For `Region` and `Province`, the TerritoryCode must identify a subdivision belonging to that country and the location's AdministrativeArea must resolve to that exact subdivision. For `Municipality`, the TerritoryCode must identify a municipality belonging to the jurisdiction and the location's administrative-area/locality components must resolve to that exact municipality. A calendar's scope is not a fallback or inheritance chain; matching only the country is insufficient for a more specific scope.
+
+**Authoritative resolution boundary.** Application owns an `ITerritoryResolver` port. It resolves the structured `TenantLocationAddress` independently of any requested calendar and returns the complete canonical territorial hierarchy established by an authoritative reference catalogue: country, jurisdiction code, and every available Region, Province and Municipality node, including each node's canonical scope/code and exact parent-child relationships. The result also contains the authoritative reference-data source and dataset version. It does not return only one calendar-dependent territorial identity. The resolver must establish exact, unambiguous relationships; display-name fuzzy matching, postal-code inference and database collation are not acceptable substitutes. If required address components are missing, the hierarchy is ambiguous, the authoritative source cannot establish membership, or the source cannot confirm that its returned reference-data version is authoritative for the state being validated, the use case fails closed and the request/assignment is rejected. Freshness is determined by the authoritative source's validity metadata and approved refresh policy; this specification does not impose a universal cache TTL. No best-effort or broader-scope fallback is allowed.
+
+The Application use case passes the complete canonical hierarchy to a Domain policy/value object. Domain selects the node corresponding to the calendar's `TerritorialScope` and compares its canonical `TerritoryCode` together with `JurisdictionCode`; the country relationship must also match. Domain does not call the resolver, access external catalogues or depend on Application/Infrastructure. Infrastructure supplies the adapter for the Application port; its backing authoritative dataset/service and refresh mechanism are technical integration choices and must not alter the canonical contract. Resolver provenance (source and reference-data version) is captured in the assignment audit event so the decision can be reconstructed. The resolver is invoked when a location-change request is submitted and when a calendar is assigned to a new location version. The request/assignment audit preserves the exact complete hierarchy resolution and source version used. Retained historical snapshots are never re-resolved against later reference-data versions.
+
+The calendar reference remains optional for a location when no calendar-dependent operation is required. Absence of a calendar does not imply a default calendar or a particular holiday schedule. Every operation that calculates grace working days requires the exact calendar version assigned to the applicable TenantLocationVersion; without it, the operation is rejected rather than guessing or using a default. ContractPeriod references to TerritorialCalendarVersion must identify the same exact version as the applicable TenantLocationVersion when the contract period requires a calendar. No reference may cross SaaS/On-Premises catalogue boundaries.
+
+### 7.5 Lifecycle, audit and deletion invariants
+
+- Calendar identity and versions are never physically deleted while referenced or historically relevant; all FKs use restrictive deletion.
+- Calendar creation, identity activation/deactivation, version creation/publication/supersession and day-rule changes in Draft are audited. Published content is immutable; audit records preserve version IDs and source references.
+- CalendarCode is unique within the catalogue. `(TerritorialCalendarId, VersionNumber)` and `(TerritorialCalendarVersionId, CalendarDate)` are unique.
+- A calendar has at most one Published version. A version has exactly one calendar identity; a day has exactly one version.
+- A new location-version assignment must target the latest Published version of an Active calendar and pass authoritative jurisdiction/scope/territory resolution; existing snapshots retain exact Published/Superseded references after later lifecycle changes.
+- Calendar version mutations and all Draft day mutations use the parent TerritorialCalendarVersion.Version token and are committed with their audit sequence in one transaction; each child-day change increments the parent token.
+- Calendar version publication, prior-version supersession and current-version uniqueness are atomic under concurrent publishers.
+- All three database providers must preserve identical date, uniqueness, FK, immutable-history and concurrency semantics.
+
 
 ## 8. Audit model
 
@@ -572,18 +671,24 @@ The following constraints are mandatory logical invariants. Provider-specific im
 | Entity / relationship | Required constraint |
 |---|---|
 | Product | PK ProductId; unique ProductCode within SaaS catalogue |
-| Deployment | PK DeploymentId; FK Product; unique (ProductId, DeploymentCode); candidate key (DeploymentId, ProductId); exactly one SaaS Deployment per Product (conditional uniqueness by DeploymentType) |
+| Tenant | PK TenantId; required immutable Profile; CreatedAtUtc; Version concurrency token; no State column |
+| SaaSTenantLifecycle | PK TenantId; composite FK (TenantId, Profile) to Tenant; Profile fixed to SaaS by check constraint; required State and Version; no On-Premises lifecycle row |
+| Deployment | PK DeploymentId; FK Product; unique (ProductId, DeploymentCode); candidate key (DeploymentId, ProductId); exactly one SaaS Deployment per Product across lifecycle states, enforced by the SaaSDeploymentReservation mechanism in the current Infrastructure implementation |
 | DeploymentTenant | PK DeploymentTenantId; FKs Deployment, Product and Tenant; unique (DeploymentId, TenantId) |
 | On-Premises DeploymentTenant | At most one association per On-Premises Deployment; protected association cannot be deleted/replaced |
 | SaaS DeploymentTenant | Required contract reference; composite integrity guarantees same Tenant and Product as Deployment |
 | TenantProductContract | PK; FKs Tenant and Product; candidate key (TenantProductContractId, TenantId, ProductId); no unique (TenantId, ProductId) |
 | ContractPeriod | PK; required FKs to contract and applicable TenantLocationVersion; nullable FK to TerritorialCalendarVersion, required when PeriodType is Grace and null when PeriodType is Ordinary; when present, calendar version matches the location version; no overlapping periods across all contracts for the same Tenant/Product pair; end null or greater than start |
-| TenantLegalIdentity | FK to Tenant; groups one jurisdiction/identifier-type identity |
-| TenantLegalIdentityVersion | FK identity; unique monotonic version; no overlapping validity per identity; at most one current version; current normalized identifier unique by (JurisdictionCode, IdentifierType, NormalizedValue) within catalogue |
-| TenantLocationVersion | FK location; no overlapping validity for same Tenant/location classification; at most one current Main and one current Legal location per Tenant |
-| TerritorialCalendar | PK; unique CalendarCode within catalogue |
-| TerritorialCalendarVersion | FK calendar; unique (TerritorialCalendarId, VersionNumber) |
-| TerritorialCalendarDay | FK calendar version; unique (TerritorialCalendarVersionId, CalendarDate) |
+| TenantLegalIdentity | PK TenantLegalIdentityId; FK Tenant; immutable JurisdictionCode/IdentifierType; Version concurrency token; alternate key (TenantLegalIdentityId, JurisdictionCode, IdentifierType) |
+| TenantLegalIdentityVersion | PK TenantLegalIdentityVersionId; composite FK to matching identity/jurisdiction/type; unique (TenantLegalIdentityId, VersionNumber); no overlapping validity; unique nullable CurrentVersionIdentityId marker enforces at most one current version; unique current identifier by (JurisdictionCode, IdentifierType, CurrentNormalizedIdentifier) |
+| TenantLocation | PK TenantLocationId; FK Tenant; lookup index (TenantId) |
+| TenantLocationVersion | FK TenantLocation; unique (TenantLocationId, VersionNumber); unique nullable CurrentVersionTenantLocationId; unique nullable CurrentMainTenantId; lookup index (TenantId, ValidFromUtc); at most one current Main and one current Legal location per Tenant |
+| TenantLocationVersionPurpose | PK (TenantLocationVersionId, Purpose); restrictive FK to exact version; unique nullable CurrentLegalTenantId; no LocationType classification |
+| TerritorialCalendar | PK; unique CalendarCode within catalogue; required JurisdictionCode, TerritorialScope and TerritoryCode; scope and territory identity immutable after first publication |
+| TerritorialCalendarVersion | FK calendar; unique (TerritorialCalendarId, VersionNumber); Version concurrency token controls Draft day collection; WorkingWeekMask in range 1–127; at most one Published version per calendar; Published/Superseded content immutable |
+| TerritorialCalendarDay | FK calendar version; unique (TerritorialCalendarVersionId, CalendarDate); DayType constrained to the six approved values; rows mutable only while parent version is Draft and every mutation increments parent Version |
+| TenantLocationVersion calendar reference | Nullable FK/index to exact TerritorialCalendarVersion; new assignments require latest Published version of an Active calendar; existing references remain immutable historical snapshots after supersession/deactivation; same-catalogue and resolver-backed jurisdiction/scope/territory compatibility validated at assignment; FK and lookup index are pending until the calendar aggregate is implemented |
+
 | AuditEvent | Unique (AggregateType, AggregateId, SequenceNumber) |
 | RegistrationReference | PK; nullable TenantId FK populated once on approval; immutable reference; candidate key (RegistrationReference, TenantId) |
 | TenantRequest | FK RegistrationReference for initial requests; at most one open (TenantId, RequestType); initial request uniqueness by RegistrationReference; approval links the same reference to the resulting Tenant atomically |
@@ -612,16 +717,21 @@ Indexes support approved administrative lookup, relationship filtering, lifecycl
 | Entity | Logical index |
 |---|---|
 | Product | Unique ProductCode |
-| Deployment | Unique (ProductId, DeploymentCode); conditional unique ProductId for DeploymentType SaaS |
+| Deployment | Unique (ProductId, DeploymentCode); lookup (ProductId, State) for lifecycle queries |
+| SaaSDeploymentReservation | PK ProductId; unique DeploymentId; restrictive FKs to Product and the exact Deployment/Product pair; preserves the single SaaS Deployment reservation across lifecycle states |
 | DeploymentTenant | Unique (DeploymentId, TenantId); lookup (DeploymentId, State, TenantId) as needed |
-| Tenant | Lifecycle state and creation timestamp |
+| Tenant | (Profile, CreatedAtUtc) |
+| SaaSTenantLifecycle | State |
 | TenantProductContract | (TenantId, ProductId, State) |
 | ContractPeriod | (TenantProductContractId, ValidFromUtc) |
-| TenantLegalIdentityVersion | (JurisdictionCode, IdentifierType, NormalizedValue) with current-valid uniqueness |
-| TenantLocation / Version | (TenantId, LocationType, validity) |
-| TerritorialCalendar | Unique CalendarCode |
-| TerritorialCalendarVersion | (TerritorialCalendarId, VersionNumber) |
-| TerritorialCalendarDay | Unique (TerritorialCalendarVersionId, CalendarDate) |
+| TenantLegalIdentity | (TenantId, JurisdictionCode, IdentifierType) |
+| TenantLegalIdentityVersion | Unique (TenantLegalIdentityId, VersionNumber); unique nullable CurrentVersionIdentityId; unique current (JurisdictionCode, IdentifierType, CurrentNormalizedIdentifier), with provider-equivalent NULL/filter semantics |
+| TenantLocation | Non-unique lookup index (TenantId) |
+| TenantLocationVersion | Unique (TenantLocationId, VersionNumber); unique nullable CurrentVersionTenantLocationId, CurrentMainTenantId; non-unique history lookup (TenantId, ValidFromUtc); FK lookup index (TerritorialCalendarVersionId) |
+| TenantLocationVersionPurpose | Primary key (TenantLocationVersionId, Purpose); unique nullable CurrentLegalTenantId; the primary key supports version-to-purpose lookup; no additional reverse-purpose index is specified until an approved query pattern requires it |
+| TerritorialCalendar | Unique CalendarCode; lookup by (JurisdictionCode, TerritorialScope, TerritoryCode) |
+| TerritorialCalendarVersion | Unique (TerritorialCalendarId, VersionNumber); filtered/conditional uniqueness for one Published version per TerritorialCalendarId |
+| TerritorialCalendarDay | Unique (TerritorialCalendarVersionId, CalendarDate); the composite index also supports version-scoped date-range queries, so no duplicate range index is created |
 | AuditEvent | Unique (AggregateType, AggregateId, SequenceNumber) |
 | RegistrationReference | Unique UUID/GUID PK; (RegistrationReference, TenantId) candidate key for ownership linkage |
 | TenantRequest | (TenantId, RequestStatus, RequestType, SubmittedAtUtc) plus open-request uniqueness |
@@ -652,7 +762,7 @@ Indexes for legal identity and administrative search must support partial legal-
 
 ## 15. Provider parity
 
-SQL Server, MySQL and PostgreSQL are supported providers. Provider-specific implementation may differ in UUID representation, Unicode storage, JSON storage, timestamp precision, filtered/partial unique indexes, generated columns, check constraints, locking and index syntax. These differences are infrastructure concerns.
+SQL Server, MySQL and PostgreSQL are supported providers. Provider-specific implementation may differ in UUID representation, Unicode storage, JSON storage, timestamp precision, filtered/partial unique indexes, generated columns, check constraints, locking and index syntax. These differences are infrastructure concerns. All Tenants entity tables are placed in schema `Tenants` on SQL Server and PostgreSQL. MySQL treats schema as an alias for database and therefore follows the `KUKULCAN.SharedKernel.i18n` convention: no EF default schema is applied, and the connection string selects the database in which unqualified Tenants tables are created. This physical namespace difference must not change relational semantics.
 
 The same observable semantics are mandatory across providers for UUID identity and FK integrity; canonical code equality and uniqueness independent of collation; composite Tenant/Product/Deployment/contract consistency; profile-specific cardinalities; temporal validity and non-overlap under concurrent writes; conditional open-request and current-identifier uniqueness; optimistic concurrency and audit sequence atomicity; JSON validation and normalized UTC values; idempotency and external storage recovery; and required index-backed lookup behavior.
 
@@ -660,8 +770,8 @@ Provider parity must be demonstrated by integration tests against each supported
 
 ## 16. Design-to-implementation boundary
 
-Issue #8 approves the logical relational design; implementation is a separate, incremental phase. The completed Domain increment implements Product and Deployment aggregates, canonical business codes, Draft/Active/Inactive lifecycle transitions, explicit publication, immutable codes after publication and optimistic version increments. The initial Application increment implements eight lifecycle commands with expected-version checks where applicable, cross-aggregate validation, audit-event drafts and transaction orchestration through Application-owned ports. Initial Product/Deployment Infrastructure persistence and database enforcement are implemented and provider-validated; this does not imply that the remaining model is implemented.
+Issue #8 approves the logical relational design; implementation is a separate, incremental phase. The completed Domain increments implement Product and Deployment aggregates, canonical business codes, Draft/Active/Inactive lifecycle transitions, explicit publication, immutable codes after publication and optimistic version increments; Tenant identity with an immutable SaaS/On-Premises profile and the separate SaaS-only lifecycle state machine; stable TenantLegalIdentity aggregates with monotonically versioned identifier history, immutable identity/provenance/actor snapshots and one-time temporal closure; stable TenantLocation aggregates with versioned address, time-zone, calendar-reference and purpose snapshots; immutable TenantSuspension records; and TenantReactivationRequest aggregates with evidence requirements, review decisions, separation of requester/authorizer and guarded execution. Application defines the TenantLegalIdentity and TenantReactivation repository ports and handlers for suspension-record creation, reactivation submission, evidence attachment, review, authorization/rejection and execution. Infrastructure implements EF Core mappings/repositories for Tenant, SaaSTenantLifecycle, TenantSuspension/evidence, TenantReactivationRequest/evidence, TenantLegalIdentity/version and TenantLocation/version/purpose. Composite FKs bind each reactivation request and latest lifecycle suspension to the exact Tenant-owned suspension; a nullable OpenTenantId unique index enforces one open request per Tenant with a SQL Server filtered index and native multiple-NULL semantics on PostgreSQL/MySQL. The persisted execution blocker snapshot records pending critical incidents, legal/administrative blockers, outstanding security verification, unresolved suspension cause and invalid/insufficient evidence. Review requires authoritative cause/evidence verification; execution repeats it and obtains fresh incident/legal/security state inside the serializable unit-of-work transaction. Lifecycle/request changes and audit events commit atomically. TenantLocation has no Application repository/use cases yet. Auth, evidence-verification and eligibility adapters deliberately fail closed until production sources are registered; trusted HTTP endpoints and the broader suspension request/approval workflow remain pending.
 
 The remaining implementation must be decomposed into independently testable increments. Each increment follows **TEST → RED → Source → GREEN → Coverage**. Tests must assert business and relational invariants, not merely exercise mapping code or inflate coverage.
 
-Remaining work includes the other Domain aggregates and invariants; EF Core mappings/repositories for the rest of the catalogue and evidence model; external storage adapters/workers; provider-specific migrations; API contracts; and provider parity verification for schema evolution. The initial Product/Deployment persistence increment is implemented and provider-validated, including persistent audit and concurrency handling. No migrations have been authored or applied. The initial API host composes Application and Infrastructure, but business HTTP endpoints remain pending. Provider-specific migration design and parity conventions remain in Issue #9.
+Remaining work includes the other Domain aggregates and invariants; the broader suspension request/approval workflow; production Auth/HostAuth permission, authoritative evidence-verification and incident/legal/security eligibility adapters; trusted HTTP API contracts/endpoints; EF Core mappings/repositories for the rest of the catalogue and evidence model; external storage adapters/workers; provider-specific migrations; and provider parity verification for schema evolution. Product/Deployment, Tenant identity/SaaS lifecycle, TenantLegalIdentity/version, TenantLocation/version/purpose and the reactivation request/evidence persistence increments are implemented. The TenantLegalIdentity repository adapter and TenantReactivation repository adapter are implemented; legal-identity maintenance use cases/endpoints and TenantLocation repository/use cases remain pending. Legal identity mappings and SQL generation have been verified for all three provider models; uniqueness, historical reuse and actor persistence are covered by SQLite tests, and disposable provider integration tests are available. No migrations have been authored or applied. The initial API host composes Application and Infrastructure, but business HTTP endpoints remain pending. Provider-specific migration design and parity conventions remain in Issue #9.

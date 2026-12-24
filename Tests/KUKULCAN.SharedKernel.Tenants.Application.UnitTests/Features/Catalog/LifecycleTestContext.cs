@@ -56,6 +56,13 @@ internal static class LifecycleTestContext
         unitOfWork.Setup(x => x.EndTransactionAsync(Ct)).Returns(Task.CompletedTask);
     }
 
+    public static void SetupFailedTransaction(Mock<IUnitOfWork> unitOfWork)
+    {
+        unitOfWork.Setup(x => x.BeginTransactionAsync(Ct)).Returns(Task.CompletedTask);
+        unitOfWork.Setup(x => x.RollbackTransactionAsync(Ct)).Returns(Task.CompletedTask);
+        unitOfWork.Setup(x => x.EndTransactionAsync(Ct)).Returns(Task.CompletedTask);
+    }
+
     public static void SetupAudit(Mock<IAuditEventWriter> audit)
     {
         audit.Setup(x => x.WriteAsync(It.IsAny<AuditEventDraft>(), Ct)).Returns(Task.CompletedTask);

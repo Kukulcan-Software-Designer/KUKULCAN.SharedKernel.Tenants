@@ -1,8 +1,8 @@
 # Functional Model and Lifecycle
 
-**Document version:** 1.0.16
-**Status:** Issue #4 functional decisions approved; Issue #6 decisions 1–7 approved; Issue #8 provider-neutral relational model approved; Product/Deployment Domain, Application and initial Infrastructure persistence increments implemented; remaining catalogue/evidence persistence, provider migrations and business HTTP endpoints remain open
-**Last updated:** 2026-12-23
+**Document version:** 1.0.24
+**Status:** Issue #4 functional decisions approved; Issue #6 decisions 1–7 approved; Issue #8 Product/Deployment persistence, Tenant identity/profile, TenantLegalIdentity, TenantLocation and SaaS suspension-record creation and reactivation request/evidence/review/authorization/execution Domain/Application/persistence increments implemented; direct reactivation entry points remain internal to the trusted Application assembly; Auth permission, evidence-verification and live eligibility adapters default fail-closed, while trusted HTTP endpoints and the broader suspension request/approval workflow remain pending; initial activation, ordinary/critical suspension orchestration and archival workflows remain pending; TenantLegalIdentity maintenance and TenantLocation repository/use cases/endpoints remain pending; complete TerritorialCalendar, territorial resolution, calendar-version adoption and grace-calculation rules approved, while runtime implementation and provider migrations remain open
+**Last updated:** 2026-12-24
 
 ## Document revision history
 
@@ -25,6 +25,14 @@
 | 1.0.14 | 2026-12-23 | Added the explicit Product and Deployment preparation/publication lifecycle, immutable post-publication codes, and operational restrictions for Draft catalogue records. |
 | 1.0.15 | 2026-12-23 | Documented the eight implemented Product/Deployment Application commands, transactional orchestration, audit drafts, expected-version checks and active-Deployment guard for Product deactivation; clarified that Infrastructure persistence remains pending. |
 | 1.0.16 | 2026-12-23 | Records the initial Product/Deployment Infrastructure persistence, durable audit and transactional concurrency implementation, API composition-root registration and cross-provider verification; distinguishes remaining model and endpoint work. |
+| 1.0.17 | 2026-12-23 | Clarifies authoritative territorial resolution, exact jurisdiction/scope/territory matching, fail-closed behavior and immutable calendar-version snapshots for current and historical location records. |
+| 1.0.18 | 2026-12-23 | Aligns grace calculations with the versioned configurable working week and effective holiday set; defines full hierarchy resolution, explicit adoption of current calendar versions, immutable historical references and the no-calendar failure rule. |
+| 1.0.19 | 2026-12-24 | Reconciles functional implementation status with the code: TenantLocation Domain/initial persistence exists, while location maintenance use cases and all TerritorialCalendar/resolver/grace runtime behavior remain pending. |
+| 1.0.20 | 2026-12-24 | Corrects the implementation matrix: Product/Deployment persistence and Tenant profile/SaaS lifecycle are implemented; TenantLegalIdentity has an Application repository port/adapter, while its maintenance use cases/endpoints and TenantLocation repository/use cases/endpoints remain pending. |
+| 1.0.21 | 2026-12-24 | Distinguishes the implemented low-level SaaS lifecycle state transitions from the still-pending authorized activation, suspension, reactivation and archival workflows; records the direct Suspended-to-Active transition guard gap. |
+| 1.0.22 | 2026-12-24 | Closes the direct Suspended-to-Active bypass by restricting the low-level Activate method to PendingActivation; the authorized reactivation request/review/authorization/execution use cases remain pending. |
+| 1.0.23 | 2026-12-24 | Reconciles implementation status with the reactivation Domain/Application/persistence workflow and its fail-closed external authorization/eligibility and pending HTTP/suspension-creation boundaries. |
+| 1.0.24 | 2026-12-24 | Records transactional suspension creation, evidence verification at review and execution, fresh blocker revalidation and atomic lifecycle/request audit; external adapters and trusted HTTP endpoints remain pending. |
 
 ## Functional responsibility
 
@@ -111,8 +119,9 @@ The reverse cardinality from an On-Premises Tenant to its installations is not c
 
 - The contract end date is the last valid day. Natural expiry takes effect on the following natural date; the stored time component, if any, is ignored.
 - The grace period begins on that following date if it is a working day; otherwise it begins on the next working day.
-- Grace lasts five working days. Saturdays, Sundays and applicable official holidays are excluded.
-- The calendar is determined by the Tenant's registered location: Spain uses national and autonomous-community holidays; Mexico uses national and state holidays; the United States uses federal and state holidays.
+- Grace lasts five working days. Working days are determined exclusively by the `WorkingWeekMask` of the exact `TerritorialCalendarVersion` assigned to the applicable `TenantLocationVersion`, together with that version's date overrides. No weekday, including Saturday or Sunday, is globally presumed to be non-working.
+- Every grace calculation requires an assigned territorial calendar version. If the applicable location version has no calendar, the calculation is rejected; no implicit/default calendar or inferred working week is permitted.
+- The calendar is determined by the Tenant's registered location. Each specific territorial calendar version contains the complete effective holiday set for its territory, including applicable national and territorial holidays (for example, Spain national and autonomous-community holidays, Mexico national and state holidays, or United States federal and state holidays). These sets are maintained directly in each calendar version and are not composed through runtime inheritance or combination.
 - During grace, normal access continues. A WARNING is displayed at authentication and throughout all application screens.
 - At grace expiry, access is blocked immediately, including for already authenticated sessions, and the Tenant is removed from the product selector.
 - Renewal during natural-expiry grace starts the new period on the day after the previous period's last valid date. The warning is removed immediately and normal access is restored without a second grace period.
@@ -173,9 +182,11 @@ The reverse cardinality from an On-Premises Tenant to its installations is not c
 ### Territorial catalogues and historical identity
 
 - Supported country and territory codes and their parent-child relationship must be verifiable before a location request can be submitted.
-- A country or territory marked inactive, retired or removed from the current catalogue remains selectable in a new request if its code and territorial relationship can still be verified in the historical catalogue.
-- Catalogue deactivation does not change an existing Tenant location, invalidate historical records or trigger a grace recalculation.
-- Each location-change history record preserves the previous and new country and territory names and codes as they existed at the time of the change, even if the current catalogue later changes those names or codes.
+- Territorial verification uses the Application-owned `ITerritoryResolver` contract backed by an authoritative reference catalogue and canonical codes, not fuzzy display-name matching, postal-code inference or database collation. For a structured address, the resolver returns the complete canonical hierarchy: country, jurisdiction, every available Region, Province and Municipality node, exact parent-child relationships, and the authoritative source and dataset version. Resolution is independent of any requested calendar; the calendar compatibility policy selects the node matching its `TerritorialScope` and compares `JurisdictionCode` and `TerritoryCode` exactly. The complete result and provenance are retained in audit.
+- If the address is incomplete, the territory is ambiguous, or the authoritative catalogue cannot establish the exact relationship, the request is rejected; the system must not guess or silently fall back to a broader territorial level.
+- A country or territory marked inactive, retired or removed from the current catalogue remains selectable in a new request only if its canonical code and territorial relationship can still be verified in the historical reference catalogue.
+- Catalogue deactivation does not change an existing Tenant location, invalidate historical records or trigger a grace recalculation. A location's exact assigned calendar-version snapshot is retained even if that version is later superseded or its calendar becomes inactive.
+- Each location-change history record preserves the previous and new country and territory names and canonical codes as they existed at the time of the change, even if the current catalogue later changes those names or codes. The audit record also preserves the authoritative reference source and dataset version used to validate the requested territory.
 - Each change records the date and time, requester, authorizer, decision and applicable reason. A pending, rejected or withdrawn request must not be confused with an authorized effective location change.
 
 ### Grace recalculation after an authorized location change
@@ -185,14 +196,16 @@ The reverse cardinality from an On-Premises Tenant to its installations is not c
 - The recalculated end/block date may advance or be delayed. The previous location and calendar remain part of the audit evidence.
 - A location change does not restore access or alter contract states for a Tenant that already lost access before the location change. Only grace periods still active at the effective date are recalculated.
 - Each recalculation history entry preserves: previous grace start and end dates; newly calculated start and end dates; country and territory used for each calculation; recalculation date; affected Tenant–Product contract period; reason; and reference to the authorized location change.
-- An external update to an official holiday calendar affects new calculations and expressly authorized recalculations only. It never changes an in-progress grace period automatically.
+- An official calendar update affects calculations only after its new Published version has been expressly adopted by creating a new `TenantLocationVersion`. New calculations use the exact calendar version assigned to the applicable location version; publication alone does not change the current assignment.
+- Adoption does not automatically alter or recalculate an in-progress grace period. Such a recalculation requires its own explicit authorization. The existing location-change workflow continues to authorize recalculation of active grace periods as a distinct, separately audited decision, using the exact calendar version adopted by the newly authorized location version.
 
 ## Dates, calendars and audit semantics
 
 - Functional contract, cancellation, location-effective and grace-boundary dates are natural dates without a time component. They are interpreted using the local date context of the Tenant's registered country/location to account for differences between countries.
 - Audit events that explicitly require date and time (for example, who requested, authorized, rejected or withdrew a location change) retain their event timestamp as audit metadata. This does not turn contractual effective dates or grace calculations into time-of-day calculations.
-- Working days exclude Saturdays, Sundays and applicable official holidays for the Tenant's registered territorial location.
-- Calendar updates do not retroactively alter ongoing grace calculations unless an explicit recalculation is authorized. An authorized location change expressly includes recalculation authorization for all grace periods still active at the effective date; both authorizations remain separately identifiable in the audit history.
+- Working days are defined by the exact assigned calendar version's non-empty `WorkingWeekMask` (one to seven weekdays) and its date-specific overrides. A `WorkingDay` override makes the date working; `Weekend`, `PublicHoliday`, `RegionalHoliday`, `LocalHoliday` and `ExceptionalNonWorkingDay` make it non-working. There is no global Saturday/Sunday rule.
+- Publishing a new calendar version does not change any Tenant's assigned calendar. Adoption requires a new `TenantLocationVersion`, which must reference the latest Published version of an Active, territorially compatible calendar. A new location version created for an address, time-zone, Main-designation or purpose change is also a new assignment: it must adopt the latest eligible version rather than copy a Superseded or inactive reference. Existing location versions retain their exact historical references.
+- Calendar updates do not retroactively alter ongoing grace calculations. An explicit calendar-version adoption affects new calculations from the new location version's effective date; an in-progress grace period is not recalculated unless a separate recalculation is expressly authorized. An authorized location change expressly includes recalculation authorization for all grace periods still active at the effective date; both authorizations remain separately identifiable in the audit history.
 
 ## Historical traceability and audit
 
@@ -207,9 +220,9 @@ The reverse cardinality from an On-Premises Tenant to its installations is not c
 
 | Concept | Meaning | Design status |
 |---|---|---|
-| Product | A KUKULCAN application that a company may contract | Draft/Active/Inactive lifecycle, explicit publication and post-publication ProductCode immutability implemented in Domain; create/publish/deactivate/reactivate Application commands implemented; persistence remains pending |
-| Deployment | One shared deployment per SaaS product, or an independent On-Premises installation | Draft/Active/Inactive lifecycle, explicit publication, immutable post-publication DeploymentCode and immutable ProductId/DeploymentType implemented in Domain; create/publish/deactivate/reactivate Application commands implemented; persistence remains pending |
-| Tenant | A company with one global identity in the central SaaS catalogue; one installation-specific identity On-Premises | Identity boundaries and provider-neutral relational representation approved in Issues #5 and #8 |
+| Product | A KUKULCAN application that a company may contract | Draft/Active/Inactive lifecycle, explicit publication and post-publication ProductCode immutability; Application lifecycle commands; EF Core persistence/repository, durable audit and transactional concurrency implemented; business HTTP endpoints and migrations pending |
+| Deployment | One shared deployment per SaaS product, or an independent On-Premises installation | Draft/Active/Inactive lifecycle, explicit publication, immutable post-publication DeploymentCode and immutable ProductId/DeploymentType; Application lifecycle commands; EF Core persistence/repository, SaaS Deployment reservation, durable audit and transactional concurrency implemented; business HTTP endpoints and migrations pending |
+| Tenant | A company with one global identity in the central SaaS catalogue; one installation-specific identity On-Premises | Immutable Tenant profile and separate SaaS-only lifecycle Domain/EF persistence implemented. Application implements transactional suspension-record creation, reactivation request/evidence, KUKULCAN review, independent authorization/rejection and execution with cause/evidence verification, fresh blocker checks and audit. Auth, evidence-verification and eligibility adapters remain fail-closed; trusted HTTP endpoints and the broader suspension request/approval workflow remain pending. Initial activation, archival and On-Premises exactly-one-Tenant enforcement remain pending |
 | Tenant–Product contract | Explicit relationship and independent validity periods indicating which products a company has contracted | Functional lifecycle and provider-neutral contract/period model approved in Issues #4 and #8 |
 | Location-change request | Tenant request requiring KUKULCAN authorization | Functional lifecycle approved; request/target persistence model approved in Issue #8 |
 | Contract transition/audit record | Immutable evidence of a state transition or lifecycle operation | AuditEvent structure and append-only persistence model approved in Issue #8 |
@@ -620,11 +633,11 @@ The following use cases consolidate the SaaS Tenant administration procedures ap
 
 **Main flow**
 1. The requester submits a reactivation request and evidence addressing the original suspension.
-2. KUKULCAN reviews resolution of the original cause, legal/administrative blockers, critical incidents and required security/isolation verification.
+2. KUKULCAN explicitly reviews the request and its evidence. An authoritative verifier confirms that the original cause is resolved and every evidence reference is valid; the reviewer also examines legal/administrative blockers, critical incidents and required security/isolation verification.
 3. If suspension followed an automatic critical-isolation incident, the investigation must be complete, remediation evidenced and isolation/security controls verified.
 4. A distinct authorized administrator expressly authorizes reactivation.
-5. Immediately before commit, the service revalidates Tenant state and all required conditions.
-6. The service atomically changes Suspended to Active and records request, review, authorization, evidence and historical event.
+5. Immediately before execution, the service repeats cause/evidence verification and revalidates Tenant state, critical incidents, legal/administrative blockers and security/isolation conditions.
+6. The service atomically changes Suspended to Active and records request, review, authorization, evidence and historical events in the same transaction. If a cause/evidence check or blocker fails, the Tenant remains Suspended and the request becomes NotExecutable.
 
 **Results and invariants**
 - Reactivation restores the general Tenant lifecycle state only.

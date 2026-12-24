@@ -1,7 +1,7 @@
 # Documentation index — KUKULCAN.SharedKernel.Tenants
 
-**Documentation baseline:** 1.0.28
-**Last updated:** 2026-12-23
+**Documentation baseline:** 1.0.41
+**Last updated:** 2026-12-24
 
 Markdown files are concise, reviewable project references. Their ODT companions contain expanded explanations, tables and diagrams where appropriate, a cover, revision history, a table of contents, and numbered content pages.
 
@@ -22,18 +22,18 @@ Markdown files are concise, reviewable project references. Their ODT companions 
 ## Document governance
 
 - Initial document version: 1.0.0.
-- Current documentation baseline: 1.0.28.
-- Current architecture document version: 1.0.22; Product/Deployment Domain, Application and initial Infrastructure persistence increments are implemented and provider-validated; remaining catalogue/evidence persistence and provider migrations remain pending. Its ODT companion is synchronized at version 1.0.22.
-- Current Technical Boundaries and Component Responsibilities document version: 1.0.4; it consolidates the 22 approved Issue #7 decisions, the three Issue #7 acceptance criteria, Domain source organization, Product/Deployment Application orchestration, initial Infrastructure persistence and API composition. Its ODT companion is synchronized at version 1.0.4.
-- Current Tenant Identity, Lifecycle and Retention document version: 1.0.6.
-- Current Functional Model version: 1.0.16; it documents the eight Product/Deployment Application lifecycle commands and the initial provider-validated Infrastructure persistence, audit and concurrency increment; its ODT companion is synchronized at version 1.0.16.
-- Current Quality, Testing and Operations document version: 1.0.2; it records the verified full-solution test results, three-provider integration runs, Infrastructure coverage and remaining technical limitations; its ODT companion is synchronized at version 1.0.2.
-- Current Data Model and Persistence document version: 1.0.17; it records the implemented Product/Deployment Domain aggregates, eight Application commands and the initial provider-validated Infrastructure persistence increment; remaining model mappings and migrations are pending. Its ODT companion is synchronized at version 1.0.17.
-- Current Provider-Neutral Tenant Relational Model document version: 1.0.20; it consolidates the 66 numbered approved Issue #8 decisions, subsequent evidence-storage clarifications, Product/Deployment lifecycle and the initial Infrastructure persistence implementation boundary. Its ODT companion is synchronized at version 1.0.20.
-- Revision date: 2026-12-23.
+- Current documentation baseline: 1.0.41.
+- Current architecture document version: 1.0.33; it records transactional suspension/reactivation and the fail-closed Auth/evidence/eligibility and trusted HTTP boundaries. Its ODT companion awaits synchronization after Markdown approval.
+- Current Technical Boundaries and Component Responsibilities document version: 1.0.14; it consolidates the 22 approved Issue #7 decisions, the three Issue #7 acceptance criteria, Domain source organization, Product/Deployment Application orchestration, TenantLegalIdentity and TenantReactivation repository ports, TenantLocation and reactivation persistence, SaaS Deployment reservation, current/pending indexes, the AuditEvent validation gap, fail-closed authorization/eligibility adapters and the full-hierarchy `ITerritoryResolver`/calendar concurrency responsibilities. Its ODT companion awaits synchronization after Markdown approval.
+- Current Tenant Identity, Lifecycle and Retention document version: 1.0.8; suspension-record creation and reactivation Domain/Application/persistence are implemented, while production Auth/evidence/eligibility adapters, the broader suspension request/approval workflow and trusted HTTP endpoints remain pending. Its ODT companion awaits synchronization after Markdown approval.
+- Current Functional Model version: 1.0.24; it records transactional suspension creation and the reactivation request/evidence/review/authorization/execution workflow, with fail-closed external adapters and trusted HTTP endpoints pending. Its ODT companion awaits synchronization after Markdown approval.
+- Current Quality, Testing and Operations document version: 1.0.9; it records 222 passing Release tests, 9 opt-in provider skips and Domain coverage of 98.3% line / 97.0% branch. Its ODT companion awaits synchronization after Markdown approval.
+- Current Data Model and Persistence document version: 1.0.26; it records suspension/reactivation persistence, transactional Application commands, evidence verification, fresh blocker checks and fail-closed external adapters. Its ODT companion awaits synchronization after Markdown approval.
+- Current Provider-Neutral Tenant Relational Model document version: 1.0.35; it records exact suspension/request relationships and provider-compatible open-request uniqueness, together with the approved TerritorialCalendar design and remaining provider/index gaps. Its ODT companion awaits synchronization after Markdown approval.
+- Revision date: 2026-12-24.
 - Approved decisions and issue acceptance criteria take precedence over explanatory summaries.
 - Planned or pending behavior must never be described as implemented.
 - Markdown is the source of truth. ODT companions are synchronized after the corresponding Markdown content is reviewed and approved.
 - Repository execution order and status are maintained in [ROADMAP.md](../ROADMAP.md).
 
-Issue #8 establishes the logical relational design and now includes the initial Product/Deployment Infrastructure persistence increment. Issue #9 remains responsible for provider-specific schema/migration conventions and parity verification; no provider migration has been authored or applied.
+Issue #8 establishes the logical relational design and includes Product/Deployment, Tenant identity/SaaS lifecycle, Tenant legal-identity, Tenant-location and SaaS suspension/reactivation request/evidence Domain/Infrastructure increments. The latest full Release suite reports 222 passed and 9 opt-in provider integration cases skipped; Domain coverage is 98.3% line / 97.0% branch. On-Premises cardinality enforcement, TenantLocation history/calendar lookup indexes and polymorphic AuditEvent aggregate/actor validation remain pending. The TerritorialCalendar, TerritorialCalendarVersion and TerritorialCalendarDay design, complete canonical territory-resolution contract, effective national-and-territorial holiday sets, configurable working-week/grace calculation, explicit publication and version-adoption lifecycle, immutable historical location snapshots, aggregate concurrency and non-redundant calendar-day index are approved and consolidated in Markdown; their implementation has not started. The provider-aware schema convention is implemented: SQL Server/PostgreSQL use schema `Tenants`, while MySQL uses the configured database without an EF schema qualifier, matching i18n. Provider-specific design-time migration factories exist, but no migration has been authored or applied.

@@ -1,10 +1,10 @@
 # Tenant Identity, Lifecycle and Retention
 
-**Document version:** 1.0.6
+**Document version:** 1.0.8
 
-**Status:** Issue #5 functional decisions approved (Decisions 1–129); Issue #8 provider-neutral relational model approved; provider-specific implementation remains assigned to downstream issues
+**Status:** Issue #5 functional decisions approved (Decisions 1–129); Issue #8 provider-neutral relational model approved; the SaaS suspension-record creation command and reactivation Domain/Application/persistence workflow are implemented; Auth permission, evidence verification and live eligibility adapters remain fail-closed, and trusted HTTP endpoints and the suspension request/approval workflow remain pending; other lifecycle workflows remain assigned to downstream increments
 
-**Last updated:** 2026-12-23
+**Last updated:** 2026-12-24
 
 ## Document revision history
 
@@ -17,6 +17,8 @@
 | 1.0.4 | 2026-12-22 | Made approved Decisions 115 and 116 explicitly traceable through legal-capacity case handling and identity-data quality/coherence requirements. |
 | 1.0.5 | 2026-12-22 | Made approved Decisions 117 and 118 explicitly traceable across identity-dossier access/confidentiality and retention/disposition controls. |
 | 1.0.6 | 2026-12-23 | Clarified the Issue #8 provider-neutral relational design boundary and the remaining Issue #9 provider-specific implementation ownership. |
+| 1.0.7 | 2026-12-24 | Records the reactivation request/review/authorization/execution Domain and Application slice, its persistence records, and the explicit fail-closed Auth/eligibility and pending HTTP/suspension-workflow boundaries. |
+| 1.0.8 | 2026-12-24 | Records the transactional SaaS suspension command, evidence-verification port, KUKULCAN review gate, independent authorization and execution-time evidence/blocker revalidation; production adapters and trusted HTTP endpoints remain pending. |
 
 ## 1. Purpose, scope and normative status
 
@@ -841,9 +843,9 @@ The following approved decision groups are also consolidated and traced, beyond 
 
 ### 14.3 Implementation status boundary
 
-This document specifies approved functional behavior. It does not claim that lifecycle operations, identity verification, persistence, audit storage, retention automation, endpoints or integrations have been implemented.
+This document specifies approved functional behavior; it does not claim that every lifecycle operation or integration is implemented. The SaaS suspension-record creation command and reactivation request/review/authorization/execution Domain/Application workflow and relational persistence are implemented. Request approval requires authoritative cause/evidence verification; execution repeats evidence verification and revalidates incident, legal/administrative and security blockers inside the transaction. Runtime Auth permission, evidence-verification and eligibility adapters deliberately fail closed until their authoritative sources are configured. The broader suspension request/approval workflow and trusted HTTP endpoints remain pending. Initial activation, ordinary/critical suspension orchestration, archival, identity verification, retention automation and other lifecycle integrations are not claimed as complete.
 
-Implementation follows the repository's required **TEST → RED → Source → GREEN → Coverage** workflow. Physical data design, provider parity, HTTP contracts, authorization enforcement and technical audit mechanisms remain subject to their downstream issue gates.
+Implementation follows the repository's required **TEST → RED → Source → GREEN → Coverage** workflow. Provider migrations, HTTP contracts, production authorization adapters and technical audit validation remain subject to their downstream issue gates.
 
 ## 15. Related project documentation
 

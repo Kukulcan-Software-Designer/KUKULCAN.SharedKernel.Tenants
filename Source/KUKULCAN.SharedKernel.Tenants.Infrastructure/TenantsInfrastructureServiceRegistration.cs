@@ -5,6 +5,7 @@ using KUKULCAN.SharedKernel.Database.Extensions;
 using KUKULCAN.SharedKernel.DomainEvents.Abstractions;
 using KUKULCAN.SharedKernel.Tenants.Application.Abstractions;
 using KUKULCAN.SharedKernel.Tenants.Infrastructure.Persistence;
+using KUKULCAN.SharedKernel.Tenants.Infrastructure.Authorization;
 using KUKULCAN.SharedKernel.Tenants.Infrastructure.Persistence.Auditing;
 using KUKULCAN.SharedKernel.Tenants.Infrastructure.Persistence.Repositories;
 using KUKULCAN.SharedKernel.Tenants.Infrastructure.Persistence.Transactions;
@@ -58,6 +59,11 @@ public static class TenantsInfrastructureServiceRegistration
 
         services.AddScoped<IProductRepository, ProductRepository>();
         services.AddScoped<IDeploymentRepository, DeploymentRepository>();
+        services.AddScoped<ITenantLegalIdentityRepository, TenantLegalIdentityRepository>();
+        services.AddScoped<ITenantReactivationRepository, TenantReactivationRepository>();
+        services.TryAddScoped<IReactivationAuthorizationService, UnconfiguredReactivationAuthorizationService>();
+        services.TryAddScoped<IReactivationEligibilityChecker, UnconfiguredReactivationEligibilityChecker>();
+        services.TryAddScoped<IReactivationEvidenceVerifier, UnconfiguredReactivationEvidenceVerifier>();
         services.AddScoped<IAuditEventWriter, AuditEventWriter>();
         services.AddScoped<KUKULCAN.SharedKernel.Tenants.Application.Abstractions.IUnitOfWork, TenantsUnitOfWork>();
         return services;

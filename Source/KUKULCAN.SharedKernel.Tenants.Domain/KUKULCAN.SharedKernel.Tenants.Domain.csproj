@@ -20,5 +20,9 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="KUKULCAN.SharedKernel" />
+    <InternalsVisibleTo Include="KUKULCAN.SharedKernel.Tenants.Application" />
+    <InternalsVisibleTo Include="KUKULCAN.SharedKernel.Tenants.Domain.UnitTests" />
+    <InternalsVisibleTo Include="KUKULCAN.SharedKernel.Tenants.Application.UnitTests" />
+    <InternalsVisibleTo Include="KUKULCAN.SharedKernel.Tenants.Infrastructure.UnitTests" />
   </ItemGroup>
 </Project>
